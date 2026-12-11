@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+  .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+  .auth-left {
+    background: linear-gradient(145deg, #b45309 0%, #c96a13 100%);
+    color: #fff; padding: 60px; display: flex; flex-direction: column;
+    justify-content: center; position: relative; overflow: hidden;
+  }
+  .auth-left::before {
+    content: ""; position: absolute; width: 420px; height: 420px;
+    background: rgba(255,255,255,.08); border-radius: 50%; top: -110px; right: -110px;
+  }
+  .auth-left-inner { position: relative; z-index: 1; }
+  .auth-left .mark {
+    font-family: var(--mono); font-size: 42px; font-weight: 700; margin-bottom: 22px;
+  }
+  .auth-left h2 { font-size: 32px; font-weight: 800; margin-bottom: 16px; line-height: 1.35; }
+  .auth-left p { font-size: 15px; opacity: .92; line-height: 1.9; margin-bottom: 34px; }
+  .feat { display: flex; flex-direction: column; gap: 15px; }
+  .feat-item { display: flex; align-items: center; gap: 12px; font-size: 14.5px; }
+  .feat-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: rgba(255,255,255,.16); display: grid; place-items: center; font-size: 17px;
+  }
+  .auth-right { display: flex; align-items: center; justify-content: center; padding: 40px; }
+  .auth-form { width: 100%; max-width: 380px; }
+  .auth-form h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .auth-form .sub { color: var(--text-secondary); font-size: 14px; margin-bottom: 28px; }
+  .auth-form .input { padding: 12px 15px; }
+  .auth-submit { width: 100%; padding: 13px; font-size: 15px; margin-top: 6px; }
+  .auth-switch { text-align: center; margin-top: 22px; font-size: 13.5px; color: var(--text-secondary); }
+  .auth-switch a { color: var(--brand-700); font-weight: 600; }
+  .auth-back { display: inline-block; color: var(--text-secondary); font-size: 13.5px; margin-bottom: 24px; }
+  .auth-back:hover { color: var(--brand-700); }
+  .demo-hint {
+    background: #fdf6ec; border: 1px solid #f3e0c7; border-radius: 10px;
+    padding: 11px 15px; font-size: 12.5px; color: #92400e; margin-top: 18px; line-height: 1.8;
+  }
+
+  /* 左下角：管理员登录入口 */
+  .admin-entry {
+    position: absolute; left: 30px; bottom: 28px; z-index: 2;
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 16px; border-radius: 20px;
+    background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.22);
+    color: rgba(255,255,255,.86); font-size: 12.5px; font-weight: 600;
+    transition: all .2s;
+  }
+  .admin-entry:hover {
+    background: rgba(0,0,0,.32); border-color: rgba(255,255,255,.45);
+    color: #fff; transform: translateY(-1px);
+  }
+  .admin-entry .ico { font-size: 13px; }
+
+  @media (max-width: 860px) { .auth-page { grid-template-columns: 1fr; } .auth-left { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-left-inner">
+      <div class="mark">{"}</div>
+      <h2>欢迎回来</h2>
+      <p>继续你的刷题之旅<br>让每一行代码都有反馈</p>
+      <div class="feat">
+        <div class="feat-item"><span class="feat-icon">⚡</span><span>实时判题，秒出结果</span></div>
+        <div class="feat-item"><span class="feat-icon">🤖</span><span>AI 讲思路、找 bug</span></div>
+        <div class="feat-item"><span class="feat-icon">📖</span><span>优质题解，互相学习</span></div>
+      </div>
+    </div>
+
+    <!-- 左下角：管理员登录入口 -->
+    <a class="admin-entry" href="/assets/admin/login.html">
+      <span class="ico">⚙️</span><span>管理员登录</span>
+    </a>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-form">
+      <a href="/assets/user/index.html" class="auth-back">← 返回首页</a>
+      <h1>登录</h1>
+      <p class="sub">继续你的刷题之旅</p>
+
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" class="input" id="username" placeholder="请输入用户名">
+      </div>
+
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" class="input" id="password" placeholder="请输入密码">
+      </div>
+
+      <button class="btn btn-primary auth-submit" id="loginBtn" onclick="doLogin()">登 录</button>
+
+      <div class="demo-hint">
+        💡 演示账号：<b>coder01</b> / <b>123456</b>
+      </div>
+
+      <div class="auth-switch">
+        还没有账号？<a href="/assets/user/register.html">立即注册</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/assets/user/js/common.js?v=3"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (Auth.isLogin()) { location.href = "/assets/user/index.html"; return; }
+  document.getElementById("password").addEventListener("keydown", e => {
+    if (e.key === "Enter") doLogin();
+  });
+});
+
+async function doLogin() {
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const btn = document.getElementById("loginBtn");
+
+  if (!username || !password) { toast("请填写用户名和密码", "error"); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>登录中...';
+
+  const res = await http.post("/api/auth/login", { username, password, scope: "user" });
+
+  btn.disabled = false;
+  btn.textContent = "登 录";
+
+  if (res.code === 200) {
+    Auth.setToken(res.data.token);
+    Auth.setUser(res.data.user);
+    toast("登录成功", "success");
+    const redirect = new URLSearchParams(location.search).get("redirect");
+    setTimeout(() => (location.href = redirect || "/assets/user/index.html"), 500);
+  } else {
+    toast(res.message || "登录失败", "error");
+  }
+}
+</script>
+</body>
+</html>

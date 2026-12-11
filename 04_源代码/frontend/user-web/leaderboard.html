@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>排行榜 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+
+.page-head { text-align:center; margin-bottom:28px; }
+.page-head h1 { font-size:26px; font-weight:800; margin-bottom:6px; }
+.page-head p { font-size:13.5px; color:var(--text-secondary); }
+.podium { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; max-width:720px; margin:0 auto 32px; align-items:end; }
+.podium-item { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:22px 16px; text-align:center; }
+.podium-1 { padding-top:32px; border-color:#fde68a; background:linear-gradient(180deg,#fffbeb,#fffdfa); }
+.podium-2 { padding-bottom:22px; }
+.podium-3 { padding-bottom:22px; }
+.podium-rank { font-size:26px; margin-bottom:8px; }
+.podium-avatar { font-size:32px; }
+.podium-name { font-size:14px; font-weight:700; margin-top:8px; }
+.podium-score { font-size:13px; color:var(--brand-700); font-weight:700; font-family:var(--mono); margin-top:3px; }
+.rank-list { max-width:720px; margin:0 auto; background:var(--card); border-radius:var(--radius); border:1px solid var(--border); overflow:hidden; }
+.rl-row { display:grid; grid-template-columns:60px 50px 1fr 100px 100px; padding:14px 20px; align-items:center; border-bottom:1px solid #f8f4ee; font-size:14px; }
+.rl-row:last-child { border-bottom:none; }
+.rl-rank { font-family:var(--mono); font-weight:700; color:var(--text-muted); }
+.rl-avatar { font-size:19px; }
+.rl-name { font-weight:600; }
+.rl-num { font-family:var(--mono); font-weight:700; color:var(--brand-700); text-align:right; }
+
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/assets/user/index.html" class="logo">
+      <span class="logo-mark">{"}</span>
+      <span>CodeJudge</span>
+    </a>
+    <div class="nav-tabs">
+      <a href="/assets/user/index.html" class="nav-tab" data-nav="home">首页</a>
+      <a href="/assets/user/problems.html" class="nav-tab" data-nav="problems">题库</a>
+      <a href="/assets/user/submissions.html" class="nav-tab" data-nav="subs">提交记录</a>
+      <a href="/assets/user/leaderboard.html" class="nav-tab" data-nav="rank">排行榜</a>
+    </div>
+    <div class="nav-right" id="navRight"></div>
+  </div>
+</nav>
+<div class="container">
+
+<div class="page-head">
+  <h1>🏆 排行榜</h1>
+  <p>按通过题目数排序，同分看提交次数</p>
+</div>
+<div class="podium" id="podium"></div>
+<div class="rank-list" id="rankList">
+  <div class="loading-box"><div class="spinner spinner-dark"></div><span>加载中…</span></div>
+</div>
+
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="/assets/user/js/common.js?v=3"></script>
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderNav("rank");
+  load();
+});
+
+async function load() {
+  const res = await http.get("/api/leaderboard?limit=20");
+  if (res.code !== 200) return;
+
+  const list = res.data;
+  if (!list.length) {
+    document.getElementById("rankList").innerHTML = `<div class="empty-box"><div class="txt">暂无数据</div></div>`;
+    return;
+  }
+
+  // 前三名
+  const top3 = list.slice(0, 3);
+  const medals = ["🥇", "🥈", "🥉"];
+  const order = top3.length >= 3 ? [top3[1], top3[0], top3[2]] : top3;
+
+  document.getElementById("podium").innerHTML = order.map((u) => {
+    const realRank = u.rank;
+    const cls = realRank === 1 ? "podium-1" : "";
+    return `
+      <div class="podium-item ${cls}">
+        <div class="podium-rank">${medals[realRank - 1]}</div>
+        <div class="podium-avatar">${u.avatar || "😀"}</div>
+        <div class="podium-name">${escapeHtml(u.nickname)}</div>
+        <div class="podium-score">${u.solvedCount} 题</div>
+      </div>
+    `;
+  }).join("");
+
+  // 完整列表
+  document.getElementById("rankList").innerHTML = list.map(u => `
+    <div class="rl-row">
+      <span class="rl-rank">${u.rank}</span>
+      <span class="rl-avatar">${u.avatar || "😀"}</span>
+      <span class="rl-name">${escapeHtml(u.nickname)}</span>
+      <span class="rl-num">${u.solvedCount} AC</span>
+      <span class="rl-num" style="color:var(--text-secondary)">${u.submitCount} 提交</span>
+    </div>
+  `).join("");
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人中心 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+  .profile-wrap { max-width: 860px; margin: 0 auto; padding: 30px 24px 60px; }
+  .profile-head {
+    background: linear-gradient(145deg, #b45309, #c96a13);
+    border-radius: 16px; padding: 32px; display: flex; align-items: center; gap: 22px;
+    color: #fff; margin-bottom: 20px;
+  }
+  .profile-avatar { width: 82px; height: 82px; border-radius: 22px; background: rgba(255,255,255,.2); display: grid; place-items: center; font-size: 40px; flex-shrink: 0; }
+  .profile-info h1 { font-size: 24px; font-weight: 800; margin-bottom: 5px; }
+  .profile-info p { font-size: 13.5px; opacity: .9; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 20px; text-align: center; }
+  .stat-card .val { font-size: 26px; font-weight: 800; color: var(--brand-700); font-family: var(--mono); }
+  .stat-card .lbl { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+
+  .form-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 26px; }
+  .form-card h2 { font-size: 17px; font-weight: 800; margin-bottom: 22px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
+
+  .avatar-picker { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 20px; }
+  .avatar-opt {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: #faf7f1; border: 2px solid transparent;
+    display: grid; place-items: center; font-size: 22px; cursor: pointer; transition: all .15s;
+  }
+  .avatar-opt:hover { background: var(--brand-50); }
+  .avatar-opt.selected { border-color: var(--brand-700); background: var(--brand-50); }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/assets/user/index.html" class="logo">
+      <span class="logo-mark">{"}</span>
+      <span>CodeJudge</span>
+    </a>
+    <div class="nav-tabs">
+      <a href="/assets/user/index.html" class="nav-tab" data-nav="home">首页</a>
+      <a href="/assets/user/problems.html" class="nav-tab" data-nav="problems">题库</a>
+      <a href="/assets/user/submissions.html" class="nav-tab" data-nav="subs">提交记录</a>
+      <a href="/assets/user/leaderboard.html" class="nav-tab" data-nav="rank">排行榜</a>
+    </div>
+    <div class="nav-right" id="navRight"></div>
+  </div>
+</nav>
+
+<div class="profile-wrap">
+  <div class="profile-head">
+    <div class="profile-avatar" id="profileAvatar">😀</div>
+    <div class="profile-info">
+      <h1 id="profileName">加载中…</h1>
+      <p id="profileBio">—</p>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="val" id="statSolved">0</div><div class="lbl">通过题目</div></div>
+    <div class="stat-card"><div class="val" id="statSubmit">0</div><div class="lbl">总提交数</div></div>
+    <div class="stat-card"><div class="val" id="statJoin">—</div><div class="lbl">加入时间</div></div>
+  </div>
+
+  <div class="form-card">
+    <h2>编辑资料</h2>
+    <div class="form-group">
+      <label>选择头像</label>
+      <div class="avatar-picker" id="avatarPicker"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" class="input" id="username" disabled>
+      </div>
+      <div class="form-group">
+        <label>昵称</label>
+        <input type="text" class="input" id="nickname" placeholder="你的昵称">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>个性签名</label>
+      <textarea class="textarea" id="bio" rows="3" placeholder="介绍一下自己…"></textarea>
+    </div>
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn btn-primary" id="saveBtn" onclick="saveProfile()">保存修改</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/assets/user/js/common.js?v=3"></script>
+<script>
+const AVATARS = ["😀", "🚀", "🌱", "🏆", "💻", "🔥", "🎯", "🌟", "🧑‍💻", "👩‍💻", "🦊", "⚡"];
+let selectedAvatar = "😀";
+
+document.addEventListener("DOMContentLoaded", async () => {
+  renderNav("home");
+  if (!requireLogin()) return;
+  renderAvatarPicker();
+  await loadProfile();
+});
+
+function renderAvatarPicker() {
+  document.getElementById("avatarPicker").innerHTML = AVATARS.map(a =>
+    `<div class="avatar-opt ${a === selectedAvatar ? "selected" : ""}" onclick="pickAvatar('${a}')">${a}</div>`
+  ).join("");
+}
+
+function pickAvatar(a) {
+  selectedAvatar = a;
+  renderAvatarPicker();
+}
+
+async function loadProfile() {
+  const res = await http.get("/api/auth/me", true);
+  if (res.code !== 200) return;
+
+  const u = res.data;
+  selectedAvatar = u.avatar || "😀";
+  renderAvatarPicker();
+
+  document.getElementById("profileAvatar").textContent = selectedAvatar;
+  document.getElementById("profileName").textContent = u.nickname || u.username;
+  document.getElementById("profileBio").textContent = u.bio || "这个人很懒，什么都没写";
+  document.getElementById("username").value = u.username;
+  document.getElementById("nickname").value = u.nickname || "";
+  document.getElementById("bio").value = u.bio || "";
+  document.getElementById("statSolved").textContent = u.solvedCount || 0;
+  document.getElementById("statSubmit").textContent = u.submitCount || 0;
+  if (u.createTime) document.getElementById("statJoin").textContent = u.createTime.slice(0, 10);
+}
+
+async function saveProfile() {
+  const btn = document.getElementById("saveBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>保存中...';
+
+  const res = await http.put("/api/auth/profile", {
+    nickname: document.getElementById("nickname").value.trim(),
+    avatar: selectedAvatar,
+    bio: document.getElementById("bio").value.trim(),
+  }, true);
+
+  btn.disabled = false;
+  btn.textContent = "保存修改";
+
+  if (res.code === 200) {
+    Auth.setUser(res.data);
+    toast("保存成功", "success");
+    document.getElementById("profileAvatar").textContent = selectedAvatar;
+    document.getElementById("profileName").textContent = res.data.nickname;
+    document.getElementById("profileBio").textContent = res.data.bio || "这个人很懒，什么都没写";
+    renderNav("home");
+  } else {
+    toast(res.message || "保存失败", "error");
+  }
+}
+</script>
+</body>
+</html>

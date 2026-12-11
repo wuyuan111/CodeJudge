@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据看板 · CodeJudge 后台</title>
+<link rel="stylesheet" href="/assets/admin/css/admin.css">
+<style>
+.admin-layout { display:flex; min-height:100vh; }
+.sidebar { width:216px; background:#2b241d; color:#c9bfb0; position:fixed; height:100vh; display:flex; flex-direction:column; z-index:100; }
+.sidebar-logo { padding:20px 18px; display:flex; align-items:center; gap:10px; font-size:15px; font-weight:800; color:#fff; border-bottom:1px solid rgba(255,255,255,.08); }
+.sidebar-logo .ico { width:30px; height:30px; border-radius:8px; background:linear-gradient(145deg,#b45309,#c96a13); display:grid; place-items:center; font-family:var(--mono); font-size:15px; color:#fff; }
+.sidebar-nav { flex:1; padding:12px 8px; overflow-y:auto; }
+.sidebar-nav a { display:flex; align-items:center; gap:10px; padding:10px 13px; border-radius:8px; font-size:13.5px; color:#a89880; margin-bottom:2px; }
+.sidebar-nav a:hover { background:#3d332a; color:#fff; }
+.sidebar-nav a.active { background:#b45309; color:#fff; font-weight:600; }
+.sidebar-foot { padding:12px 8px; border-top:1px solid rgba(255,255,255,.08); }
+.sidebar-foot button { width:100%; padding:9px; background:rgba(255,255,255,.05); color:#a89880; border-radius:8px; font-size:12.5px; }
+.sidebar-foot button:hover { background:rgba(185,28,28,.18); color:#fca5a5; }
+.main { flex:1; margin-left:216px; display:flex; flex-direction:column; min-height:100vh; }
+.topbar { height:60px; background:rgba(253,250,244,.94); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 26px; position:sticky; top:0; z-index:50; }
+.topbar h1 { font-size:17px; font-weight:800; color:var(--brand-900); }
+.topbar .um { font-size:13px; color:var(--text-secondary); }
+.content { flex:1; padding:22px 26px 40px; }
+.card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:20px; }
+.card-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.card-head h3 { font-size:15.5px; font-weight:800; color:var(--brand-900); }
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:22px; }
+.stat-box { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:18px; display:flex; align-items:center; gap:13px; transition:all .25s; }
+.stat-box:hover { transform:translateY(-3px); box-shadow:var(--shadow); }
+.stat-ico { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; font-size:21px; flex-shrink:0; }
+.si-brown { background:#fdf6ec; } .si-green { background:#f0fdf4; } .si-orange { background:#fef3e2; }
+.si-red { background:#fef2f2; } .si-purple { background:#faf5ff; } .si-blue { background:#eff6ff; }
+.stat-info .val { font-size:23px; font-weight:800; line-height:1.1; color:var(--brand-900); font-family:var(--mono); }
+.stat-info .lbl { font-size:12px; color:var(--text-secondary); margin-top:2px; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead th { text-align:left; padding:10px 14px; background:var(--brand-50); color:var(--brand-900); font-weight:700; font-size:12px; border-bottom:1px solid var(--border); white-space:nowrap; }
+tbody td { padding:11px 14px; border-bottom:1px solid #f8f4ee; vertical-align:middle; }
+tbody tr:hover { background:var(--brand-50); }
+tbody tr:last-child td { border-bottom:none; }
+.pagination { display:flex; justify-content:center; gap:7px; margin-top:18px; }
+.pagination button { min-width:32px; height:32px; padding:0 10px; border-radius:8px; border:1px solid var(--border); background:#fff; font-size:12.5px; color:var(--text); }
+.pagination button:hover:not(:disabled) { border-color:var(--brand-700); color:var(--brand-700); }
+.pagination button.active { background:var(--brand-700); color:#fff; border-color:var(--brand-700); }
+.pagination button:disabled { opacity:.4; cursor:not-allowed; }
+.chart-bar { display:flex; align-items:flex-end; gap:12px; height:170px; padding:16px 0 0; }
+.chart-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:7px; }
+.chart-bar-fill { width:100%; max-width:42px; background:linear-gradient(180deg,#c96a13,#b45309); border-radius:6px 6px 0 0; transition:height .6s; min-height:4px; }
+.chart-label { font-size:11px; color:var(--text-muted); }
+.chart-val { font-size:11.5px; font-weight:700; color:var(--brand-700); }
+</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="/assets/admin/js/admin.js?v=2"></script>
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (!requireAdmin()) return;
+  renderSidebar("dashboard");
+  renderTopbar("数据看板");
+  load();
+});
+
+async function load() {
+  const res = await http.get("/api/admin/dashboard");
+  if (res.code !== 200) {
+    document.getElementById("content").innerHTML = `<div class="empty-box"><div class="txt">加载失败</div></div>`;
+    return;
+  }
+  const d = res.data;
+  const maxTrend = Math.max(...d.submitTrend.map(t => t.count), 1);
+  const maxDiff = Math.max(...d.diffStats.map(c => c.count), 1);
+
+  document.getElementById("content").innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-ico si-brown">👥</div><div class="stat-info"><div class="val">${d.userCount}</div><div class="lbl">注册用户</div></div></div>
+      <div class="stat-box"><div class="stat-ico si-green">📝</div><div class="stat-info"><div class="val">${d.problemCount}</div><div class="lbl">题目总数</div></div></div>
+      <div class="stat-box"><div class="stat-ico si-orange">▶️</div><div class="stat-info"><div class="val">${d.submissionCount}</div><div class="lbl">总提交数</div></div></div>
+      <div class="stat-box"><div class="stat-ico si-red">✅</div><div class="stat-info"><div class="val">${d.acRate}%</div><div class="lbl">通过率</div></div></div>
+      <div class="stat-box"><div class="stat-ico si-purple">📖</div><div class="stat-info"><div class="val">${d.solutionCount}</div><div class="lbl">题解数量</div></div></div>
+      <div class="stat-box"><div class="stat-ico si-blue">🤖</div><div class="stat-info"><div class="val">${d.aiCount}</div><div class="lbl">AI 调用</div></div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <div class="card-head"><h3>近 7 天提交趋势</h3></div>
+        <div class="chart-bar">
+          ${d.submitTrend.map(t => `
+            <div class="chart-col">
+              <div class="chart-val">${t.count}</div>
+              <div class="chart-bar-fill" style="height:${Math.max((t.count / maxTrend) * 120, 4)}px"></div>
+              <div class="chart-label">${t.date}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>题目难度分布</h3></div>
+        <div style="padding-top:12px">
+          ${d.diffStats.map(c => `
+            <div style="margin-bottom:13px">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px">
+                <span>${c.name}</span>
+                <span style="font-weight:700;color:var(--brand-700)">${c.count}</span>
+              </div>
+              <div style="height:7px;background:#f5efe5;border-radius:4px;overflow:hidden">
+                <div style="height:100%;width:${(c.count / maxDiff) * 100}%;background:linear-gradient(90deg,#c96a13,#b45309);border-radius:4px"></div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><h3>判题结果分布</h3></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        ${d.statusStats.map(s => `
+          <div style="padding:10px 16px;background:var(--brand-50);border-radius:9px;border:1px solid var(--brand-100)">
+            <span class="status-badge st-${s.name}">${s.name}</span>
+            <span style="margin-left:8px;font-weight:700;font-family:var(--mono)">${s.count}</span>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+</script>
+</body>
+</html>

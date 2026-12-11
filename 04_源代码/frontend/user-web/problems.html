@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>题库 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+  .problems-layout { max-width: 1100px; margin: 0 auto; padding: 26px 24px 60px; }
+
+  .filter-bar {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 18px 20px; margin-bottom: 20px;
+  }
+  .filter-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .filter-row + .filter-row { margin-top: 12px; }
+  .search-input {
+    flex: 1; min-width: 200px; padding: 9px 13px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 14px; background: #fff;
+  }
+  .search-input:focus { border-color: var(--brand-700); box-shadow: 0 0 0 3px rgba(180,83,9,.1); }
+  .filter-chip {
+    padding: 6px 15px; border-radius: 20px;
+    background: #fff; border: 1px solid var(--border);
+    font-size: 13px; color: var(--text-secondary); font-weight: 500;
+  }
+  .filter-chip:hover { border-color: var(--brand-700); color: var(--brand-700); }
+  .filter-chip.active { background: var(--brand-700); border-color: var(--brand-700); color: #fff; font-weight: 600; }
+
+  .problem-table {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .pt-head {
+    display: grid; grid-template-columns: 60px 1fr 110px 130px 90px;
+    padding: 13px 20px; background: var(--brand-50);
+    font-size: 12.5px; font-weight: 700; color: var(--brand-900);
+    border-bottom: 1px solid var(--border);
+  }
+  .pt-row {
+    display: grid; grid-template-columns: 60px 1fr 110px 130px 90px;
+    padding: 15px 20px; align-items: center;
+    border-bottom: 1px solid #f8f4ee;
+    cursor: pointer; transition: background .15s;
+  }
+  .pt-row:last-child { border-bottom: none; }
+  .pt-row:hover { background: var(--brand-50); }
+  .pt-id { font-family: var(--mono); color: var(--text-muted); font-size: 13px; }
+  .pt-title { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .pt-tags { display: flex; gap: 5px; margin-top: 4px; }
+  .pt-tag {
+    font-size: 10.5px; padding: 1px 7px; border-radius: 4px;
+    background: #f5efe5; color: var(--text-secondary);
+  }
+  .pt-rate { font-size: 12.5px; color: var(--text-secondary); font-family: var(--mono); }
+  .pt-solved { font-size: 16px; }
+
+  .pager { display: flex; justify-content: center; gap: 8px; margin-top: 22px; }
+  .pager button {
+    min-width: 34px; height: 34px; padding: 0 11px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: #fff; font-size: 13px; color: var(--text);
+  }
+  .pager button:hover:not(:disabled) { border-color: var(--brand-700); color: var(--brand-700); }
+  .pager button.active { background: var(--brand-700); color: #fff; border-color: var(--brand-700); }
+  .pager button:disabled { opacity: .4; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/assets/user/index.html" class="logo">
+      <span class="logo-mark">{"}</span>
+      <span>CodeJudge</span>
+    </a>
+    <div class="nav-tabs">
+      <a href="/assets/user/index.html" class="nav-tab" data-nav="home">首页</a>
+      <a href="/assets/user/problems.html" class="nav-tab active" data-nav="problems">题库</a>
+      <a href="/assets/user/submissions.html" class="nav-tab" data-nav="subs">提交记录</a>
+      <a href="/assets/user/leaderboard.html" class="nav-tab" data-nav="rank">排行榜</a>
+    </div>
+    <div class="nav-right" id="navRight"></div>
+  </div>
+</nav>
+
+<div class="problems-layout">
+  <div class="filter-bar">
+    <div class="filter-row">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索题目…">
+      <button class="btn btn-outline btn-sm" onclick="location.reload()">重置</button>
+    </div>
+    <div class="filter-row">
+      <span style="font-size:13px;color:var(--text-secondary);font-weight:600">难度：</span>
+      <button class="filter-chip active" data-diff="">全部</button>
+      <button class="filter-chip" data-diff="简单">简单</button>
+      <button class="filter-chip" data-diff="中等">中等</button>
+      <button class="filter-chip" data-diff="困难">困难</button>
+    </div>
+    <div class="filter-row">
+      <span style="font-size:13px;color:var(--text-secondary);font-weight:600">标签：</span>
+      <div id="tagBar" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
+  </div>
+
+  <div class="problem-table">
+    <div class="pt-head">
+      <span>状态</span>
+      <span>题目</span>
+      <span>难度</span>
+      <span>通过率</span>
+      <span>提交</span>
+    </div>
+    <div id="problemList">
+      <div class="loading-box"><div class="spinner spinner-dark"></div><span>加载中…</span></div>
+    </div>
+  </div>
+
+  <div class="pager" id="pager"></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/assets/user/js/common.js?v=3"></script>
+<script src="/assets/user/js/problems.js"></script>
+</body>
+</html>

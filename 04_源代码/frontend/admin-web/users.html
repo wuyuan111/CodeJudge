@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户管理 · CodeJudge 后台</title>
+<link rel="stylesheet" href="/assets/admin/css/admin.css">
+<style>
+.admin-layout { display:flex; min-height:100vh; }
+.sidebar { width:216px; background:#2b241d; color:#c9bfb0; position:fixed; height:100vh; display:flex; flex-direction:column; z-index:100; }
+.sidebar-logo { padding:20px 18px; display:flex; align-items:center; gap:10px; font-size:15px; font-weight:800; color:#fff; border-bottom:1px solid rgba(255,255,255,.08); }
+.sidebar-logo .ico { width:30px; height:30px; border-radius:8px; background:linear-gradient(145deg,#b45309,#c96a13); display:grid; place-items:center; font-family:var(--mono); font-size:15px; color:#fff; }
+.sidebar-nav { flex:1; padding:12px 8px; overflow-y:auto; }
+.sidebar-nav a { display:flex; align-items:center; gap:10px; padding:10px 13px; border-radius:8px; font-size:13.5px; color:#a89880; margin-bottom:2px; }
+.sidebar-nav a:hover { background:#3d332a; color:#fff; }
+.sidebar-nav a.active { background:#b45309; color:#fff; font-weight:600; }
+.sidebar-foot { padding:12px 8px; border-top:1px solid rgba(255,255,255,.08); }
+.sidebar-foot button { width:100%; padding:9px; background:rgba(255,255,255,.05); color:#a89880; border-radius:8px; font-size:12.5px; }
+.sidebar-foot button:hover { background:rgba(185,28,28,.18); color:#fca5a5; }
+.main { flex:1; margin-left:216px; display:flex; flex-direction:column; min-height:100vh; }
+.topbar { height:60px; background:rgba(253,250,244,.94); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 26px; position:sticky; top:0; z-index:50; }
+.topbar h1 { font-size:17px; font-weight:800; color:var(--brand-900); }
+.topbar .um { font-size:13px; color:var(--text-secondary); }
+.content { flex:1; padding:22px 26px 40px; }
+.card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:20px; }
+.card-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.card-head h3 { font-size:15.5px; font-weight:800; color:var(--brand-900); }
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:22px; }
+.stat-box { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:18px; display:flex; align-items:center; gap:13px; transition:all .25s; }
+.stat-box:hover { transform:translateY(-3px); box-shadow:var(--shadow); }
+.stat-ico { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; font-size:21px; flex-shrink:0; }
+.si-brown { background:#fdf6ec; } .si-green { background:#f0fdf4; } .si-orange { background:#fef3e2; }
+.si-red { background:#fef2f2; } .si-purple { background:#faf5ff; } .si-blue { background:#eff6ff; }
+.stat-info .val { font-size:23px; font-weight:800; line-height:1.1; color:var(--brand-900); font-family:var(--mono); }
+.stat-info .lbl { font-size:12px; color:var(--text-secondary); margin-top:2px; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead th { text-align:left; padding:10px 14px; background:var(--brand-50); color:var(--brand-900); font-weight:700; font-size:12px; border-bottom:1px solid var(--border); white-space:nowrap; }
+tbody td { padding:11px 14px; border-bottom:1px solid #f8f4ee; vertical-align:middle; }
+tbody tr:hover { background:var(--brand-50); }
+tbody tr:last-child td { border-bottom:none; }
+.pagination { display:flex; justify-content:center; gap:7px; margin-top:18px; }
+.pagination button { min-width:32px; height:32px; padding:0 10px; border-radius:8px; border:1px solid var(--border); background:#fff; font-size:12.5px; color:var(--text); }
+.pagination button:hover:not(:disabled) { border-color:var(--brand-700); color:var(--brand-700); }
+.pagination button.active { background:var(--brand-700); color:#fff; border-color:var(--brand-700); }
+.pagination button:disabled { opacity:.4; cursor:not-allowed; }
+.chart-bar { display:flex; align-items:flex-end; gap:12px; height:170px; padding:16px 0 0; }
+.chart-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:7px; }
+.chart-bar-fill { width:100%; max-width:42px; background:linear-gradient(180deg,#c96a13,#b45309); border-radius:6px 6px 0 0; transition:height .6s; min-height:4px; }
+.chart-label { font-size:11px; color:var(--text-muted); }
+.chart-val { font-size:11.5px; font-weight:700; color:var(--brand-700); }
+</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="/assets/admin/js/admin.js?v=2"></script>
+<script>
+
+let page = 1;
+document.addEventListener("DOMContentLoaded", () => {
+  if (!requireAdmin()) return;
+  renderSidebar("users");
+  renderTopbar("用户管理");
+  load(1);
+});
+
+async function load(p = 1) {
+  page = p;
+  const kw = encodeURIComponent((document.getElementById("kw")?.value || "").trim());
+  const res = await http.get(`/api/admin/users?page=${p}&size=10&keyword=${kw}`);
+
+  if (res.code !== 200) {
+    document.getElementById("content").innerHTML = `<div class="card"><div class="empty-box"><div class="txt">加载失败</div></div></div>`;
+    return;
+  }
+
+  const { total, list } = res.data;
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <h3>用户列表（共 ${total} 人）</h3>
+        <div style="display:flex;gap:10px">
+          <input type="text" class="input" id="kw" placeholder="搜索用户名/昵称" style="width:200px" onkeydown="if(event.key==='Enter')load(1)">
+          <button class="btn btn-outline btn-sm" onclick="load(1)">搜索</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>头像</th><th>用户名</th><th>昵称</th><th>AC题数</th><th>提交数</th><th>角色</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+          <tbody>
+            ${list.map(u => `
+              <tr>
+                <td>${u.id}</td>
+                <td style="font-size:18px">${u.avatar || "😀"}</td>
+                <td><b>${escapeHtml(u.username)}</b></td>
+                <td>${escapeHtml(u.nickname || "-")}</td>
+                <td>${u.solvedCount}</td>
+                <td>${u.submitCount}</td>
+                <td>${u.role === "admin" ? '<span class="tag tag-orange">管理员</span>' : '<span class="tag tag-gray">用户</span>'}</td>
+                <td>${u.status === 1 ? '<span class="tag tag-green">正常</span>' : '<span class="tag tag-red">禁用</span>'}</td>
+                <td style="font-size:12px;color:var(--text-secondary)">${u.createTime}</td>
+                <td>
+                  ${u.role !== "admin" ? `
+                    <button class="btn btn-outline btn-sm" onclick="toggle(${u.id}, ${u.status})">${u.status === 1 ? "禁用" : "启用"}</button>
+                    <button class="btn btn-danger btn-sm" style="margin-left:5px" onclick="del(${u.id}, '${escapeHtml(u.username)}')">删除</button>
+                  ` : "-"}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  `;
+
+  renderPager(total, p, 10, "load");
+}
+
+async function toggle(id, status) {
+  const res = await http.put(`/api/admin/users/${id}/status`, { status: status === 1 ? 0 : 1 });
+  if (res.code === 200) { toast("操作成功", "success"); load(page); }
+  else toast(res.message || "操作失败", "error");
+}
+
+async function del(id, name) {
+  if (!confirm(`确定删除用户「${name}」吗？其所有数据将一并删除。`)) return;
+  const res = await http.del(`/api/admin/users/${id}`);
+  if (res.code === 200) { toast("删除成功", "success"); load(page); }
+  else toast(res.message || "删除失败", "error");
+}
+
+</script>
+</body>
+</html>

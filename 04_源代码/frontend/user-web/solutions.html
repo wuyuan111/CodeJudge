@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>题解 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+
+.page-head { margin-bottom:24px; }
+.page-head h1 { font-size:24px; font-weight:800; margin-bottom:6px; }
+.page-head p { font-size:13.5px; color:var(--text-secondary); }
+.sol-list { display:flex; flex-direction:column; gap:14px; }
+.sol-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:20px; transition:all .2s; cursor:pointer; }
+.sol-card:hover { border-color:var(--brand-100); box-shadow:var(--shadow); transform:translateY(-2px); }
+.sol-head { display:flex; align-items:center; gap:11px; margin-bottom:11px; }
+.sol-avatar { width:36px; height:36px; border-radius:50%; background:var(--brand-50); display:grid; place-items:center; font-size:17px; }
+.sol-author { flex:1; }
+.sol-author-name { font-size:13.5px; font-weight:600; }
+.sol-meta { font-size:12px; color:var(--text-muted); margin-top:2px; }
+.sol-title { font-size:16.5px; font-weight:700; margin-bottom:8px; }
+.sol-card:hover .sol-title { color:var(--brand-700); }
+.sol-excerpt { font-size:13.5px; color:var(--text-secondary); line-height:1.7; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:12px; }
+.sol-foot { display:flex; align-items:center; gap:16px; padding-top:12px; border-top:1px solid #f8f4ee; font-size:12.5px; color:var(--text-muted); }
+.sol-problem { font-size:12px; padding:2px 9px; border-radius:5px; background:var(--brand-50); color:var(--brand-700); font-weight:600; }
+
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/assets/user/index.html" class="logo">
+      <span class="logo-mark">{"}</span>
+      <span>CodeJudge</span>
+    </a>
+    <div class="nav-tabs">
+      <a href="/assets/user/index.html" class="nav-tab" data-nav="home">首页</a>
+      <a href="/assets/user/problems.html" class="nav-tab" data-nav="problems">题库</a>
+      <a href="/assets/user/submissions.html" class="nav-tab" data-nav="subs">提交记录</a>
+      <a href="/assets/user/leaderboard.html" class="nav-tab" data-nav="rank">排行榜</a>
+    </div>
+    <div class="nav-right" id="navRight"></div>
+  </div>
+</nav>
+<div class="container">
+
+<div class="page-head">
+  <h1 id="pageTitle">题解社区</h1>
+  <p id="pageSub">学习他人的解题思路</p>
+</div>
+<div class="sol-list" id="solList">
+  <div class="loading-box"><div class="spinner spinner-dark"></div><span>加载中…</span></div>
+</div>
+
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="/assets/user/js/common.js?v=3"></script>
+<script>
+
+const problemId = parseInt(new URLSearchParams(location.search).get("problemId") || "0");
+
+document.addEventListener("DOMContentLoaded", async () => {
+  renderNav("problems");
+
+  if (problemId) {
+    const pr = await http.get(`/api/problems/${problemId}`);
+    if (pr.code === 200) {
+      document.getElementById("pageTitle").textContent = `${pr.data.title} · 题解`;
+      document.getElementById("pageSub").textContent = `共 ${pr.data.title ? "" : ""}解答方案`;
+    }
+  }
+
+  load();
+});
+
+async function load() {
+  const box = document.getElementById("solList");
+  const url = problemId ? `/api/problems/${problemId}/solutions` : "/api/solutions?limit=20";
+  const res = await http.get(url, Auth.isLogin());
+
+  if (res.code !== 200) {
+    box.innerHTML = `<div class="empty-box"><div class="txt">加载失败</div></div>`;
+    return;
+  }
+
+  const list = res.data;
+  if (!list.length) {
+    box.innerHTML = `<div class="empty-box"><div class="ico">📖</div><div class="txt">还没有题解，来写第一篇吧</div></div>`;
+    return;
+  }
+
+  box.innerHTML = list.map(s => `
+    <div class="sol-card" onclick="location.href='/assets/user/solution.html?id=${s.id}'">
+      <div class="sol-head">
+        <div class="sol-avatar">${s.author?.avatar || "😀"}</div>
+        <div class="sol-author">
+          <div class="sol-author-name">${escapeHtml(s.author?.nickname || "匿名")}</div>
+          <div class="sol-meta">${formatTime(s.createTime)}</div>
+        </div>
+        ${s.problemTitle ? `<span class="sol-problem">${escapeHtml(s.problemTitle)}</span>` : ""}
+      </div>
+      <div class="sol-title">${escapeHtml(s.title)}</div>
+      <div class="sol-excerpt">${escapeHtml((s.content || "").replace(/[#*`>~-]/g, "").slice(0, 140))}</div>
+      <div class="sol-foot">
+        <span>👁 ${s.viewCount}</span>
+        <span>❤️ ${s.likeCount}</span>
+        <span>💬 ${s.commentCount || 0}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+</script>
+</body>
+</html>

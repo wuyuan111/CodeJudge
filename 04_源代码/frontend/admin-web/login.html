@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>后台登录 · CodeJudge 管理控制台</title>
+<link rel="stylesheet" href="/assets/admin/css/admin.css">
+<style>
+/* ============ 统一登录页：深色控制台风格 ============ */
+body {
+  background: #241e18;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 背景网格纹理 */
+body::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+/* 角落光晕 */
+body::after {
+  content: "";
+  position: absolute;
+  width: 620px; height: 620px;
+  background: radial-gradient(circle, rgba(180,83,9,.22) 0%, transparent 68%);
+  top: -220px; right: -180px;
+  pointer-events: none;
+}
+
+.login-wrap {
+  position: relative; z-index: 2;
+  display: grid;
+  grid-template-columns: 360px 420px;
+  background: #2b241d;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0,0,0,.5);
+}
+
+/* ---- 左侧品牌区 ---- */
+.login-brand {
+  background: linear-gradient(160deg, #3a3026 0%, #2b241d 100%);
+  padding: 46px 36px;
+  display: flex; flex-direction: column;
+  border-right: 1px solid rgba(255,255,255,.06);
+}
+.brand-logo { display: flex; align-items: center; gap: 11px; margin-bottom: 32px; }
+.brand-mark {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(145deg, #b45309, #c96a13);
+  display: grid; place-items: center;
+  font-family: var(--mono); font-size: 19px; color: #fff; font-weight: 700;
+  box-shadow: 0 6px 16px rgba(180,83,9,.35);
+}
+.brand-name { font-size: 17px; font-weight: 800; color: #fff; letter-spacing: -.2px; }
+.brand-sub { font-size: 11.5px; color: #8a7c6c; margin-top: 1px; }
+
+.brand-title {
+  font-size: 26px; font-weight: 800; color: #fff;
+  line-height: 1.35; margin-bottom: 13px;
+}
+.brand-desc { font-size: 13.5px; color: #a89880; line-height: 1.85; margin-bottom: 28px; }
+
+.brand-feats { display: flex; flex-direction: column; gap: 14px; margin-top: auto; }
+.bfeat { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #c9bfb0; }
+.bfeat-dot { width: 6px; height: 6px; border-radius: 50%; background: #b45309; flex-shrink: 0; }
+.bfeat-dot.on { background: #15803d; }
+.bfeat-dot.blue { background: #0369a1; }
+
+/* ---- 右侧表单区 ---- */
+.login-form { padding: 46px 42px; background: #2b241d; }
+.login-form h1 { font-size: 22px; font-weight: 800; color: #fff; margin-bottom: 5px; }
+.login-form .sub { font-size: 13px; color: #8a7c6c; margin-bottom: 26px; }
+
+.login-form .form-group { margin-bottom: 15px; }
+.login-form label {
+  display: block; font-size: 12.5px; font-weight: 600;
+  color: #c9bfb0; margin-bottom: 7px;
+}
+.login-form .input {
+  background: #1f1a15;
+  border: 1px solid rgba(255,255,255,.09);
+  color: #fff;
+  padding: 11px 14px;
+  font-size: 14px;
+  border-radius: 9px;
+  transition: all .2s;
+}
+.login-form .input::placeholder { color: #6b6055; }
+.login-form .input:focus {
+  border-color: #b45309;
+  background: #241e18;
+  box-shadow: 0 0 0 3px rgba(180,83,9,.18);
+  outline: none;
+}
+.login-form .btn {
+  width: 100%; padding: 12px; font-size: 14.5px; font-weight: 700;
+  margin-top: 6px;
+  background: linear-gradient(145deg, #b45309, #c96a13);
+  border: none;
+}
+.login-form .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.login-form .btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+.login-tip {
+  margin-top: 20px; padding: 12px 15px;
+  background: rgba(180,83,9,.1);
+  border: 1px solid rgba(180,83,9,.28);
+  border-radius: 10px;
+  font-size: 12.5px; color: #d9a05b; line-height: 1.8;
+}
+.login-tip b { color: #f0b775; }
+
+.login-foot { margin-top: 18px; text-align:center; font-size: 12.5px; color: #6b6055; }
+.login-foot a { color: #b45309; font-weight: 600; }
+.login-foot a:hover { color: #d9a05b; }
+
+.role-hint {
+  display: flex; gap: 8px; margin-top: 14px;
+  padding-top: 14px; border-top: 1px solid rgba(255,255,255,.07);
+  font-size: 11.5px; color: #6b6055; line-height: 1.7;
+}
+.role-hint b { color: #a89880; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .login-wrap { grid-template-columns: 1fr; max-width: 420px; }
+  .login-brand { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="login-wrap">
+  <!-- 左侧：品牌 -->
+  <div class="login-brand">
+    <div class="brand-logo">
+      <div class="brand-mark">{"}</div>
+      <div>
+        <div class="brand-name">CodeJudge</div>
+        <div class="brand-sub">编程刷题平台</div>
+      </div>
+    </div>
+
+    <div class="brand-title">平台运营<br>管理控制台</div>
+    <p class="brand-desc">
+      题目与测试用例管理、用户与提交记录监控、AI 调用审计，
+      全部集中在此处完成。
+    </p>
+
+    <div class="brand-feats">
+      <div class="bfeat"><span class="bfeat-dot on"></span>题库运行时可扩展</div>
+      <div class="bfeat"><span class="bfeat-dot"></span>多语言判题配置</div>
+      <div class="bfeat"><span class="bfeat-dot blue"></span>AI 调用全量留痕</div>
+      <div class="bfeat"><span class="bfeat-dot on"></span>实时数据看板</div>
+    </div>
+  </div>
+
+  <!-- 右侧：登录表单 -->
+  <div class="login-form">
+    <h1>管理员登录</h1>
+    <p class="sub">请使用管理员账号访问控制台</p>
+
+    <div class="form-group">
+      <label>用户名</label>
+      <input type="text" class="input" id="username" placeholder="请输入用户名" autocomplete="username">
+    </div>
+
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" class="input" id="password" placeholder="请输入密码" autocomplete="current-password">
+    </div>
+
+    <button class="btn" id="loginBtn" onclick="doLogin()">登 录</button>
+
+    <div class="login-tip">
+      🔑 演示账号：<b>admin</b> / <b>admin123</b>
+    </div>
+
+    <div class="role-hint">
+      <span>🔒</span>
+      <span>仅限管理员访问。学生请前往 <b>刷题前台</b>登录。</span>
+    </div>
+
+    <div class="login-foot">
+      <a href="/assets/user/login.html">← 返回学生登录</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/assets/admin/js/admin.js?v=2"></script>
+<script>
+/* 统一登录页：按角色分流 */
+document.addEventListener("DOMContentLoaded", () => {
+  // 已登录则直接进对应界面
+  if (AdminAuth.isLogin()) {
+    const info = AdminAuth.getInfo() || {};
+    location.href = info.role === "admin" ? "/admin" : "/";
+    return;
+  }
+  document.getElementById("password").addEventListener("keydown", e => {
+    if (e.key === "Enter") doLogin();
+  });
+  document.getElementById("username").focus();
+});
+
+async function doLogin() {
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const btn = document.getElementById("loginBtn");
+  if (!username || !password) { toast("请填写账号和密码", "error"); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>登录中...';
+
+  const res = await request("/api/auth/login", {
+    method: "POST",
+    data: { username, password, scope: "admin" },
+    auth: false,
+  });
+
+  btn.disabled = false;
+  btn.textContent = "登 录";
+
+  if (res.code === 200) {
+    const role = res.data.user.role;
+    AdminAuth.setToken(res.data.token);
+    AdminAuth.setInfo(res.data.user);
+    toast("登录成功", "success");
+    setTimeout(() => (location.href = "/admin"), 450);
+  } else {
+    toast(res.message || "登录失败", "error");
+  }
+}
+</script>
+</body>
+</html>

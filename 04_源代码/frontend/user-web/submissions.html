@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>提交记录 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+
+.page-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; }
+.page-head h1 { font-size:24px; font-weight:800; }
+.page-head p { font-size:13.5px; color:var(--text-secondary); margin-top:4px; }
+.table-card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); overflow:hidden; }
+.tb-head, .tb-row { display:grid; grid-template-columns:70px 1fr 90px 110px 120px 90px; padding:13px 20px; align-items:center; }
+.tb-head { background:var(--brand-50); font-size:12.5px; font-weight:700; color:var(--brand-900); border-bottom:1px solid var(--border); }
+.tb-row { border-bottom:1px solid #f8f4ee; cursor:pointer; transition:background .15s; font-size:13.5px; }
+.tb-row:last-child { border-bottom:none; }
+.tb-row:hover { background:var(--brand-50); }
+.tb-id { font-family:var(--mono); color:var(--text-muted); font-size:12.5px; }
+.tb-title { font-weight:600; }
+.tb-time { font-family:var(--mono); font-size:12.5px; color:var(--text-secondary); }
+.pager { display:flex; justify-content:center; gap:8px; margin-top:22px; }
+.pager button { min-width:34px; height:34px; padding:0 11px; border-radius:var(--radius-sm); border:1px solid var(--border); background:#fff; font-size:13px; }
+.pager button:hover:not(:disabled) { border-color:var(--brand-700); color:var(--brand-700); }
+.pager button.active { background:var(--brand-700); color:#fff; border-color:var(--brand-700); }
+.pager button:disabled { opacity:.4; cursor:not-allowed; }
+
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/assets/user/index.html" class="logo">
+      <span class="logo-mark">{"}</span>
+      <span>CodeJudge</span>
+    </a>
+    <div class="nav-tabs">
+      <a href="/assets/user/index.html" class="nav-tab" data-nav="home">首页</a>
+      <a href="/assets/user/problems.html" class="nav-tab" data-nav="problems">题库</a>
+      <a href="/assets/user/submissions.html" class="nav-tab" data-nav="subs">提交记录</a>
+      <a href="/assets/user/leaderboard.html" class="nav-tab" data-nav="rank">排行榜</a>
+    </div>
+    <div class="nav-right" id="navRight"></div>
+  </div>
+</nav>
+<div class="container">
+
+<div class="page-head">
+  <div>
+    <h1>我的提交记录</h1>
+    <p>查看历次判题结果</p>
+  </div>
+  <a href="/assets/user/problems.html" class="btn btn-primary">去刷题 →</a>
+</div>
+<div class="table-card">
+  <div class="tb-head">
+    <span>ID</span><span>题目</span><span>结果</span><span>测试点</span><span>耗时</span><span>时间</span>
+  </div>
+  <div id="listBox">
+    <div class="loading-box"><div class="spinner spinner-dark"></div><span>加载中…</span></div>
+  </div>
+</div>
+<div class="pager" id="pager"></div>
+
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="/assets/user/js/common.js?v=3"></script>
+<script>
+
+let page = 1;
+document.addEventListener("DOMContentLoaded", () => {
+  renderNav("subs");
+  if (!requireLogin()) return;
+  load(1);
+});
+
+async function load(p = 1) {
+  page = p;
+  const box = document.getElementById("listBox");
+  const res = await http.get(`/api/submissions?page=${p}&size=15`, true);
+
+  if (res.code !== 200) {
+    box.innerHTML = `<div class="empty-box"><div class="txt">加载失败</div></div>`;
+    return;
+  }
+
+  const { total, list } = res.data;
+  if (!list.length) {
+    box.innerHTML = `<div class="empty-box"><div class="ico">📝</div><div class="txt">还没有提交记录，去写第一份代码吧</div></div>`;
+    document.getElementById("pager").innerHTML = "";
+    return;
+  }
+
+  box.innerHTML = list.map(s => `
+    <div class="tb-row" onclick="location.href='/assets/user/problem.html?id=${s.problemId}'">
+      <span class="tb-id">#${s.id}</span>
+      <span class="tb-title">${escapeHtml(s.problemTitle)}</span>
+      <span><span class="status-badge st-${s.status}">${statusText(s.status)}</span></span>
+      <span class="tb-time">${s.passCount}/${s.totalCount}</span>
+      <span class="tb-time">${s.runtime} ms</span>
+      <span class="tb-time">${formatTime(s.createTime)}</span>
+    </div>
+  `).join("");
+
+  renderPager(total, p, 15);
+}
+
+function renderPager(total, cur, size) {
+  const pages = Math.ceil(total / size);
+  const box = document.getElementById("pager");
+  if (pages <= 1) { box.innerHTML = ""; return; }
+  let html = `<button ${cur <= 1 ? "disabled" : ""} onclick="load(${cur - 1})">上一页</button>`;
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - cur) <= 1) {
+      html += `<button class="${i === cur ? "active" : ""}" onclick="load(${i})">${i}</button>`;
+    }
+  }
+  html += `<button ${cur >= pages ? "disabled" : ""} onclick="load(${cur + 1})">下一页</button>`;
+  box.innerHTML = html;
+}
+
+</script>
+</body>
+</html>

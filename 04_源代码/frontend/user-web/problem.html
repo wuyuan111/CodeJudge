@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>题目详情 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+
+<!-- CodeMirror 本地打包（无需 CDN） -->
+
+<style>
+  .problem-layout {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0; height: calc(100vh - 62px);
+  }
+
+  /* ---- 左侧题目描述 ---- */
+  .desc-panel {
+    overflow-y: auto; padding: 26px 30px 60px;
+    border-right: 1px solid var(--border);
+  }
+  .desc-head { margin-bottom: 20px; }
+  .desc-title {
+    font-size: 23px; font-weight: 800; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .desc-meta {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 12.5px; color: var(--text-muted); flex-wrap: wrap;
+  }
+  .desc-content { margin-bottom: 26px; }
+
+  .info-block {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 16px 18px; margin-bottom: 16px;
+  }
+  .info-block h4 {
+    font-size: 13.5px; font-weight: 700; margin-bottom: 10px;
+    color: var(--brand-900); display: flex; align-items: center; gap: 6px;
+  }
+  .sample-box {
+    background: #2b241d; color: #e8dcc8; border-radius: 8px;
+    padding: 12px 15px; font-family: var(--mono); font-size: 13px;
+    line-height: 1.7; white-space: pre-wrap; overflow-x: auto;
+    margin-bottom: 8px;
+  }
+  .sample-label {
+    font-size: 11.5px; color: var(--text-muted);
+    margin-bottom: 5px; font-weight: 600;
+  }
+
+  /* ---- 右侧编辑器 ---- */
+  .editor-panel {
+    display: flex; flex-direction: column; overflow: hidden;
+    background: #fffdfa;
+  }
+  .editor-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    background: var(--card); flex-shrink: 0; gap: 12px;
+  }
+  /* 语言切换 */
+  .lang-switcher { display: flex; gap: 4px; }
+  .lang-btn {
+    padding: 6px 13px; border-radius: 7px;
+    background: transparent; border: 1px solid var(--border);
+    font-size: 12.5px; color: var(--text-secondary); font-weight: 500;
+    transition: all .15s;
+  }
+  .lang-btn:hover { border-color: var(--brand-700); color: var(--brand-700); }
+  .lang-btn.active {
+    background: var(--brand-700); border-color: var(--brand-700);
+    color: #fff; font-weight: 600;
+  }
+  .lang-badge {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12.5px; color: var(--text-muted);
+    margin-right: auto;
+  }
+  .lang-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: #3776ab;
+  }
+  .editor-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .cm-wrap { flex: 1; overflow: hidden; min-height: 0; }
+  .cm-editor { height: 100%; font-size: 14px; }
+  .cm-editor.cm-focused { outline: none; }
+  .cm-scroller { font-family: var(--mono) !important; line-height: 1.7; }
+
+  /* ---- 结果面板 ---- */
+  .result-panel {
+    height: 0; overflow: hidden; transition: height .25s;
+    border-top: 1px solid var(--border); background: var(--card);
+    flex-shrink: 0; display: flex; flex-direction: column;
+  }
+  .result-panel.show { height: 240px; }
+  .result-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .result-head h4 { font-size: 13.5px; font-weight: 700; }
+  .result-body { flex: 1; overflow-y: auto; padding: 14px 16px; font-size: 13px; }
+
+  .res-status {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 8px; margin-bottom: 12px;
+    font-weight: 700; font-size: 14px;
+  }
+  .res-AC { background: #f0fdf4; color: var(--success); }
+  .res-WA { background: #fef2f2; color: var(--danger); }
+  .res-TLE { background: #fef3e2; color: var(--warning); }
+  .res-RE { background: #fef2f2; color: var(--danger); }
+  .res-CE { background: #f5f3ff; color: #7e22ce; }
+
+  .case-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 7px;
+    background: #faf7f1; margin-bottom: 7px; font-size: 12.5px;
+  }
+  .case-item.ok { background: #f0fdf4; }
+  .case-item.fail { background: #fef2f2; }
+
+  .io-block {
+    background: #2b241d; color: #e8dcc8; border-radius: 7px;
+    padding: 10px 13px; font-family: var(--mono); font-size: 12.5px;
+    line-height: 1.7; white-space: pre-wrap; margin: 6px 0 10px;
+  }
+  .io-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-top: 8px; }
+
+  /* ---- AI 助手 ---- */
+  .ai-fab {
+    position: fixed; right: 26px; bottom: 26px;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(145deg, #b45309, #c96a13);
+    color: #fff; font-size: 24px; display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(180, 83, 9, .35);
+    cursor: pointer; z-index: 900; transition: all .3s;
+  }
+  .ai-fab:hover { transform: scale(1.08) translateY(-2px); }
+
+  .ai-panel {
+    position: fixed; right: 26px; bottom: 94px;
+    width: 420px; height: 520px; max-height: calc(100vh - 160px);
+    background: var(--card); border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(91, 52, 16, .25);
+    display: none; flex-direction: column; z-index: 901; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .ai-panel.show { display: flex; animation: panelIn .25s; }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  .ai-head {
+    background: linear-gradient(145deg, #b45309, #c96a13);
+    color: #fff; padding: 14px 16px;
+    display: flex; align-items: center; gap: 11px; flex-shrink: 0;
+  }
+  .ai-head-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(255,255,255,.2); display: grid; place-items: center;
+    font-size: 17px;
+  }
+  .ai-head-info h4 { font-size: 14px; font-weight: 700; }
+  .ai-head-info p { font-size: 11.5px; opacity: .88; margin-top: 1px; }
+  .ai-head .close {
+    margin-left: auto; background: rgba(255,255,255,.18); color: #fff;
+    width: 26px; height: 26px; border-radius: 50%; font-size: 13px;
+    display: grid; place-items: center;
+  }
+  .ai-actions {
+    display: flex; gap: 6px; padding: 10px 14px;
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .ai-action {
+    padding: 6px 12px; border-radius: 7px;
+    background: var(--brand-50); border: 1px solid var(--brand-100);
+    color: var(--brand-700); font-size: 12px; font-weight: 600;
+  }
+  .ai-action:hover { background: var(--brand-100); }
+  .ai-action:disabled { opacity: .5; cursor: not-allowed; }
+  .ai-action.ai-clear {
+    margin-left: auto; padding: 6px 10px; color: var(--text-muted);
+    background: transparent; border-color: transparent;
+  }
+  .ai-action.ai-clear:hover { background: #fef2f2; color: var(--danger); }
+
+  .ai-body {
+    flex: 1; overflow-y: auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 11px; font-size: 13px;
+    background: #faf7f1;
+  }
+  .ai-hint { color: var(--text-muted); font-size: 12.5px; line-height: 1.8; }
+  .ai-msg-ai {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 10px; border-top-left-radius: 3px;
+    padding: 11px 13px; line-height: 1.75; font-size: 12.8px;
+  }
+  .ai-msg-user {
+    background: var(--brand-700); color: #fff;
+    border-radius: 10px; border-top-right-radius: 3px;
+    padding: 10px 13px; line-height: 1.7; font-size: 12.8px;
+    margin-left: auto; max-width: 85%;
+  }
+  .ai-foot {
+    display: flex; gap: 8px; padding: 11px;
+    border-top: 1px solid var(--border); background: var(--card); flex-shrink: 0;
+  }
+  .ai-foot input {
+    flex: 1; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13px;
+  }
+  .ai-foot input:focus { border-color: var(--brand-700); }
+  .ai-foot button {
+    padding: 0 16px; background: var(--brand-700); color: #fff;
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+  }
+
+  .typing { display: inline-flex; gap: 3px; padding: 3px 0; }
+  .typing span { width: 5px; height: 5px; background: var(--text-muted); border-radius: 50%; animation: typing 1.3s infinite; }
+  .typing span:nth-child(2) { animation-delay: .18s; }
+  .typing span:nth-child(3) { animation-delay: .36s; }
+  @keyframes typing { 0%,60%,100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+  @media (max-width: 1000px) {
+    .problem-layout { grid-template-columns: 1fr; height: auto; }
+    .desc-panel { border-right: none; border-bottom: 1px solid var(--border); max-height: 50vh; }
+    .editor-panel { height: 70vh; }
+    .ai-panel { right: 12px; left: 12px; width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/assets/user/index.html" class="logo">
+      <span class="logo-mark">{"}</span>
+      <span>CodeJudge</span>
+    </a>
+    <div class="nav-tabs">
+      <a href="/assets/user/index.html" class="nav-tab" data-nav="home">首页</a>
+      <a href="/assets/user/problems.html" class="nav-tab active" data-nav="problems">题库</a>
+      <a href="/assets/user/submissions.html" class="nav-tab" data-nav="subs">提交记录</a>
+      <a href="/assets/user/leaderboard.html" class="nav-tab" data-nav="rank">排行榜</a>
+    </div>
+    <div class="nav-right" id="navRight"></div>
+  </div>
+</nav>
+
+<div class="problem-layout" id="problemLayout">
+  <!-- 左：题目描述 -->
+  <div class="desc-panel" id="descPanel">
+    <div class="loading-box"><div class="spinner spinner-dark"></div><span>加载题目中…</span></div>
+  </div>
+
+  <!-- 右：编辑器 -->
+  <div class="editor-panel">
+    <div class="editor-toolbar">
+      <div class="lang-switcher" id="langSwitcher"></div>
+      <div class="lang-badge">
+        <span class="lang-dot"></span>
+        <span id="langBadge">Python 3.12</span>
+      </div>
+      <div class="editor-actions">
+        <button class="btn btn-outline btn-sm" id="resetBtn" onclick="resetCode()">↺ 重置</button>
+        <button class="btn btn-outline btn-sm" id="runBtn" onclick="runCode()">▶ 运行样例</button>
+        <button class="btn btn-primary btn-sm" id="submitBtn" onclick="submitCode()">提交判题</button>
+      </div>
+    </div>
+
+    <div class="cm-wrap" id="editorMount"></div>
+
+    <div class="result-panel" id="resultPanel">
+      <div class="result-head">
+        <h4>运行结果</h4>
+        <button class="btn btn-ghost btn-sm" onclick="closeResult()">收起</button>
+      </div>
+      <div class="result-body" id="resultBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- AI 助手 -->
+<div class="ai-fab" id="aiFab" onclick="toggleAi()">🤖</div>
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-head">
+    <div class="ai-head-avatar">🤖</div>
+    <div class="ai-head-info">
+      <h4>AI 编程助手</h4>
+      <p>讲思路 · 找 bug · 评代码</p>
+    </div>
+    <button class="close" onclick="toggleAi(false)">✕</button>
+  </div>
+  <div class="ai-actions">
+    <button class="ai-action" onclick="aiExplain()">💡 讲思路</button>
+    <button class="ai-action" onclick="aiDebug()">🐛 找 bug</button>
+    <button class="ai-action" onclick="aiReview()">⭐ 代码点评</button>
+    <button class="ai-action ai-clear" onclick="aiClear()" title="清空对话，AI 忘记上文">🗑</button>
+  </div>
+  <div class="ai-body" id="aiBody">
+    <div class="ai-hint">
+      你好！我是这道题的 AI 助教 👋<br><br>
+      · 点「讲思路」听解题方向<br>
+      · 判题失败后点「找 bug」<br>
+      · 通过后点「代码点评」<br><br>
+      也可以直接在下面问我。
+    </div>
+  </div>
+  <div class="ai-foot">
+    <input type="text" id="aiInput" placeholder="问点什么…" maxlength="300">
+    <button onclick="aiSend()">发送</button>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/assets/user/js/common.js?v=3"></script>
+<script src="/assets/user/lib/codemirror/codemirror.bundle.js"></script>
+<script src="/assets/user/js/problem.js?v=3"></script>
+</body>
+</html>

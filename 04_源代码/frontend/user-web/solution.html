@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>题解详情 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+  .sol-wrap { max-width: 860px; margin: 0 auto; padding: 30px 24px 60px; }
+  .sol-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 34px; margin-bottom: 20px; }
+
+  .sol-badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; background: var(--brand-50); color: var(--brand-700); margin-bottom: 16px; }
+  .sol-title { font-size: 27px; font-weight: 800; line-height: 1.4; margin-bottom: 18px; letter-spacing: -.5px; }
+
+  .sol-meta { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 26px; }
+  .sol-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--brand-50); display: grid; place-items: center; font-size: 20px; }
+  .sol-author { flex: 1; }
+  .sol-author-name { font-size: 14.5px; font-weight: 600; }
+  .sol-time { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+  .sol-stats { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-muted); }
+
+  .sol-body { font-size: 15px; line-height: 1.95; }
+
+  .code-block {
+    background: #2b241d; border-radius: 10px; padding: 16px 18px;
+    overflow-x: auto; margin: 16px 0; position: relative;
+  }
+  .code-block pre { margin: 0; color: #e8dcc8; font-size: 13.5px; line-height: 1.75; font-family: var(--mono); }
+  .code-label { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+
+  .sol-actions { display: flex; justify-content: center; gap: 12px; padding: 22px 0 6px; }
+  .like-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 11px 28px; border-radius: 11px;
+    background: #fff; border: 1px solid var(--border);
+    font-size: 12.5px; color: var(--text-secondary);
+  }
+  .like-btn:hover { border-color: var(--danger); color: var(--danger); }
+  .like-btn.liked { background: #fef2f2; border-color: var(--danger); color: var(--danger); font-weight: 600; }
+  .like-btn .ico { font-size: 21px; }
+
+  .cm-section { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 26px; }
+  .cm-title { font-size: 16px; font-weight: 800; margin-bottom: 18px; }
+  .cm-form textarea {
+    width: 100%; padding: 12px 14px; border: 1px solid var(--border);
+    border-radius: 9px; font-size: 14px; resize: vertical; min-height: 78px; line-height: 1.7;
+  }
+  .cm-form textarea:focus { border-color: var(--brand-700); box-shadow: 0 0 0 3px rgba(180,83,9,.1); }
+
+  .cm-item { display: flex; gap: 11px; padding: 15px 0; border-bottom: 1px solid #f8f4ee; }
+  .cm-item:last-child { border-bottom: none; }
+  .cm-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--brand-50); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; }
+  .cm-body { flex: 1; }
+  .cm-head { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; }
+  .cm-name { font-size: 13.5px; font-weight: 600; }
+  .cm-time { font-size: 12px; color: var(--text-muted); }
+  .cm-content { font-size: 14px; line-height: 1.75; color: #3a3026; white-space: pre-wrap; word-break: break-word; }
+
+  /* 评论数量 */
+  .cm-count {
+    font-size: 12.5px; color: var(--text-muted); font-weight: 600;
+    padding-bottom: 10px; border-bottom: 1px solid #f8f4ee; margin-bottom: 4px;
+  }
+  /* 加载中 */
+  .cm-loading {
+    text-align: center; padding: 26px 0; font-size: 13px; color: var(--text-muted);
+  }
+  /* 空状态 */
+  .cm-empty {
+    text-align: center; padding: 32px 0; color: var(--text-muted);
+  }
+  .cm-empty .ico { font-size: 34px; margin-bottom: 10px; opacity: .55; }
+  .cm-empty .txt { font-size: 13px; }
+  /* 评论框聚焦高亮 */
+  .cm-form textarea:focus {
+    border-color: var(--brand-700); box-shadow: 0 0 0 3px rgba(180,83,9,.1);
+  }
+  .cm-form textarea::placeholder { color: var(--text-muted); }
+  /* 评论项 hover 显示删除 */
+  .cm-item:hover .cm-del { opacity: 1; }
+  .cm-del { opacity: 0; transition: opacity .2s; }
+  .cm-del { font-size: 12px; color: var(--danger); cursor: pointer; margin-left: auto; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/assets/user/index.html" class="logo">
+      <span class="logo-mark">{"}</span>
+      <span>CodeJudge</span>
+    </a>
+    <div class="nav-tabs">
+      <a href="/assets/user/index.html" class="nav-tab" data-nav="home">首页</a>
+      <a href="/assets/user/problems.html" class="nav-tab active" data-nav="problems">题库</a>
+      <a href="/assets/user/submissions.html" class="nav-tab" data-nav="subs">提交记录</a>
+      <a href="/assets/user/leaderboard.html" class="nav-tab" data-nav="rank">排行榜</a>
+    </div>
+    <div class="nav-right" id="navRight"></div>
+  </div>
+</nav>
+
+<div class="sol-wrap" id="solWrap">
+  <div class="loading-box"><div class="spinner spinner-dark"></div><span>加载中…</span></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/assets/user/js/common.js?v=3"></script>
+<script src="/assets/user/js/solution.js?v=4"></script>
+</body>
+</html>

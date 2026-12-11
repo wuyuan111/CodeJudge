@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>题目管理 · CodeJudge 后台</title>
+<link rel="stylesheet" href="/assets/admin/css/admin.css">
+<style>
+.admin-layout { display:flex; min-height:100vh; }
+.sidebar { width:216px; background:#2b241d; color:#c9bfb0; position:fixed; height:100vh; display:flex; flex-direction:column; z-index:100; }
+.sidebar-logo { padding:20px 18px; display:flex; align-items:center; gap:10px; font-size:15px; font-weight:800; color:#fff; border-bottom:1px solid rgba(255,255,255,.08); }
+.sidebar-logo .ico { width:30px; height:30px; border-radius:8px; background:linear-gradient(145deg,#b45309,#c96a13); display:grid; place-items:center; font-family:var(--mono); font-size:15px; color:#fff; }
+.sidebar-nav { flex:1; padding:12px 8px; overflow-y:auto; }
+.sidebar-nav a { display:flex; align-items:center; gap:10px; padding:10px 13px; border-radius:8px; font-size:13.5px; color:#a89880; margin-bottom:2px; }
+.sidebar-nav a:hover { background:#3d332a; color:#fff; }
+.sidebar-nav a.active { background:#b45309; color:#fff; font-weight:600; }
+.sidebar-foot { padding:12px 8px; border-top:1px solid rgba(255,255,255,.08); }
+.sidebar-foot button { width:100%; padding:9px; background:rgba(255,255,255,.05); color:#a89880; border-radius:8px; font-size:12.5px; }
+.sidebar-foot button:hover { background:rgba(185,28,28,.18); color:#fca5a5; }
+.main { flex:1; margin-left:216px; display:flex; flex-direction:column; min-height:100vh; }
+.topbar { height:60px; background:rgba(253,250,244,.94); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 26px; position:sticky; top:0; z-index:50; }
+.topbar h1 { font-size:17px; font-weight:800; color:var(--brand-900); }
+.topbar .um { font-size:13px; color:var(--text-secondary); }
+.content { flex:1; padding:22px 26px 40px; }
+.card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:20px; }
+.card-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+.card-head h3 { font-size:15.5px; font-weight:800; color:var(--brand-900); }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead th { text-align:left; padding:10px 14px; background:var(--brand-50); color:var(--brand-900); font-weight:700; font-size:12px; border-bottom:1px solid var(--border); white-space:nowrap; }
+tbody td { padding:11px 14px; border-bottom:1px solid #f8f4ee; vertical-align:middle; }
+tbody tr:hover { background:var(--brand-50); }
+tbody tr:last-child td { border-bottom:none; }
+.pagination { display:flex; justify-content:center; gap:7px; margin-top:18px; }
+.pagination button { min-width:32px; height:32px; padding:0 10px; border-radius:8px; border:1px solid var(--border); background:#fff; font-size:12.5px; color:var(--text); }
+.pagination button:hover:not(:disabled) { border-color:var(--brand-700); color:var(--brand-700); }
+.pagination button.active { background:var(--brand-700); color:#fff; border-color:var(--brand-700); }
+.pagination button:disabled { opacity:.4; cursor:not-allowed; }
+
+/* 弹窗 */
+.modal-mask { position:fixed; inset:0; background:rgba(43,36,29,.55); display:none; align-items:center; justify-content:center; z-index:2000; padding:20px; backdrop-filter:blur(2px); }
+.modal-mask.show { display:flex; }
+.modal { background:var(--card); border-radius:var(--radius); width:100%; max-width:720px; max-height:88vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.28); animation:modalIn .25s; }
+@keyframes modalIn { from{opacity:0;transform:scale(.96) translateY(10px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.modal-head { display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--card); z-index:2; }
+.modal-head h3 { font-size:16px; font-weight:800; color:var(--brand-900); }
+.modal-close { background:none; font-size:20px; color:var(--text-muted); padding:2px 8px; border-radius:6px; line-height:1; }
+.modal-close:hover { background:var(--brand-50); color:var(--text); }
+.modal-body { padding:22px; }
+.modal-foot { display:flex; justify-content:flex-end; gap:10px; padding:14px 22px; border-top:1px solid var(--border); position:sticky; bottom:0; background:var(--card); }
+
+.form-row { display:flex; gap:14px; }
+.form-row .form-group { flex:1; }
+.form-hint { font-size:12px; color:var(--text-muted); margin-top:5px; line-height:1.6; }
+.required { color:var(--danger); margin-left:2px; }
+
+/* ---- AI 智能导入 ---- */
+.ai-intro {
+  background: linear-gradient(135deg, rgba(180,83,9,.09), rgba(180,83,9,.04));
+  border: 1px solid #f3e0c7; border-radius: 10px;
+  padding: 13px 16px; font-size: 12.5px; color: #92400e;
+  line-height: 1.8; margin-bottom: 16px;
+}
+.ai-tab {
+  display: inline-block; padding: 7px 16px; border-radius: 8px 8px 0 0;
+  background: #f5efe5; color: var(--text-secondary);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: 1px solid transparent; border-bottom: none;
+  margin-right: 4px;
+}
+.ai-tab.active {
+  background: var(--brand-700); color: #fff;
+}
+.ai-panel { padding-top: 18px; }
+
+.drop-zone {
+  border: 2px dashed var(--border); border-radius: 12px;
+  padding: 34px 20px; text-align: center;
+  background: #faf7f1; cursor: pointer; transition: all .2s;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--brand-700); background: #fdf6ec;
+}
+.dz-icon { font-size: 38px; margin-bottom: 10px; opacity: .75; }
+.dz-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+.dz-hint { font-size: 12px; color: var(--text-muted); }
+
+.preview-box {
+  display: flex; gap: 14px; align-items: flex-start;
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px; background: #faf7f1;
+}
+.preview-box img {
+  max-width: 190px; max-height: 130px; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff;
+}
+.preview-info { flex: 1; }
+.pv-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; word-break: break-all; }
+.pv-size { font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px; }
+
+.res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.res-item { background: #faf7f1; border: 1px solid var(--border); border-radius: 8px; padding: 10px 13px; }
+.res-label { font-size: 11px; font-weight: 700; color: var(--brand-700); margin-bottom: 4px; }
+.res-val { font-size: 12.5px; line-height: 1.6; word-break: break-word; }
+.res-tc {
+  background: #faf7f1; border: 1px solid var(--border); border-radius: 8px;
+  padding: 9px 12px; margin-bottom: 6px; font-size: 12px;
+}
+.res-tc .tc-head { font-weight: 700; color: var(--brand-700); margin-bottom: 4px; font-size: 11.5px; }
+.res-tc pre {
+  margin: 0; font-family: var(--mono); font-size: 11.5px;
+  white-space: pre-wrap; color: #3a3026; line-height: 1.55;
+}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<!-- 题目编辑弹窗 -->
+<div class="modal-mask" id="pModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="pTitle">新增题目</h3>
+      <button class="modal-close" onclick="closePModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pId">
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>题目标题 <span class="required">*</span></label>
+          <input type="text" class="input" id="pTitleInput" placeholder="如：两数之和">
+        </div>
+        <div class="form-group">
+          <label>编程语言 <span class="required">*</span></label>
+          <select class="select" id="pLang"></select>
+        </div>
+        <div class="form-group">
+          <label>难度 <span class="required">*</span></label>
+          <select class="select" id="pDiff">
+            <option value="简单">简单</option>
+            <option value="中等">中等</option>
+            <option value="困难">困难</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>题目描述 <span class="required">*</span></label>
+        <textarea class="textarea" id="pContent" rows="7" placeholder="支持 Markdown 语法，如 ## 思路、**加粗**、```代码块```"></textarea>
+        <div class="form-hint">支持 Markdown：## 标题、**加粗**、- 列表、```代码块```</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>输入格式</label>
+          <textarea class="textarea" id="pInput" rows="3" placeholder="第一行：n&#10;第二行：n 个整数"></textarea>
+        </div>
+        <div class="form-group">
+          <label>输出格式</label>
+          <textarea class="textarea" id="pOutput" rows="3" placeholder="输出一个整数"></textarea>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>样例输入</label>
+          <textarea class="textarea" id="pSampleIn" rows="3" placeholder="2 7 11 15&#10;9"></textarea>
+        </div>
+        <div class="form-group">
+          <label>样例输出</label>
+          <textarea class="textarea" id="pSampleOut" rows="3" placeholder="0 1"></textarea>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>提示</label>
+          <input type="text" class="input" id="pHint" placeholder="给学生的小提示">
+        </div>
+        <div class="form-group">
+          <label>标签</label>
+          <input type="text" class="input" id="pTags" placeholder="用逗号分隔，如：数组,双指针">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>时间限制(ms)</label>
+          <input type="number" class="input" id="pTime" value="3000">
+        </div>
+        <div class="form-group">
+          <label>内存限制(MB)</label>
+          <input type="number" class="input" id="pMem" value="256">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>代码模板</label>
+        <textarea class="textarea" id="pTpl" rows="7" placeholder="留空则使用系统默认模板"></textarea>
+        <div class="form-hint">学生打开题目时的初始代码，留空使用默认模板</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closePModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveProblem()">保存题目</button>
+    </div>
+  </div>
+</div>
+
+<!-- 测试用例弹窗 -->
+<div class="modal-mask" id="tModal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-head">
+      <h3 id="tTitle">测试用例管理</h3>
+      <button class="modal-close" onclick="closeTModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="card" style="padding:16px;margin-bottom:16px;background:var(--brand-50)">
+        <div class="form-row">
+          <div class="form-group">
+            <label>输入数据 <span class="required">*</span></label>
+            <textarea class="textarea" id="tcInput" rows="3" placeholder="2 7 11 15&#10;9"></textarea>
+          </div>
+          <div class="form-group">
+            <label>期望输出 <span class="required">*</span></label>
+            <textarea class="textarea" id="tcExpected" rows="3" placeholder="0 1"></textarea>
+          </div>
+          <div class="form-group" style="max-width:120px">
+            <label>类型</label>
+            <select class="select" id="tcSample">
+              <option value="0">隐藏用例</option>
+              <option value="1">样例用例</option>
+            </select>
+            <div style="margin-top:10px">
+              <button class="btn btn-primary btn-sm" style="width:100%" onclick="addTestCase()">＋ 添加</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="tcList"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeTModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI 智能导入弹窗 -->
+<div class="modal-mask" id="aiModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-head">
+      <h3>🤖 AI 智能导入题目</h3>
+      <button class="modal-close" onclick="closeAiModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="ai-intro">
+        上传题目截图或粘贴题目文字，AI 会自动提取标题、描述、输入输出格式、样例、难度、标签、编程语言，
+        并生成测试用例与代码模板。识别完成后可一键填入下方表单。
+      </div>
+
+      <!-- 上传图片 -->
+      <div class="ai-tab active" data-aitab="image">📷 上传图片</div>
+      <div class="ai-tab" data-aitab="text">📝 粘贴文字</div>
+
+      <!-- 图片面板 -->
+      <div class="ai-panel" id="aiPanelImage">
+        <div class="drop-zone" id="dropZone">
+          <div class="dz-icon">🖼️</div>
+          <div class="dz-title">点击选择图片，或拖拽到此处</div>
+          <div class="dz-hint">支持 PNG / JPG / WEBP，大小 5MB 以内</div>
+          <input type="file" id="imageInput" accept="image/png,image/jpeg,image/jpg,image/webp" style="display:none">
+        </div>
+        <div class="preview-box" id="previewBox" style="display:none">
+          <img id="previewImg" alt="预览">
+          <div class="preview-info">
+            <div class="pv-name" id="previewName"></div>
+            <div class="pv-size" id="previewSize"></div>
+            <button class="btn btn-outline btn-sm" onclick="clearImage()">移除</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 文字面板 -->
+      <div class="ai-panel" id="aiPanelText" style="display:none">
+        <textarea class="textarea" id="aiTextInput" rows="10"
+          placeholder="把题目的文字描述粘贴到这里，例如：&#10;&#10;题目：统计字符串中每个字符出现的次数&#10;给定一个只包含小写字母的字符串 s...&#10;输入：第一行一个字符串 s&#10;输出：每行输出一个字符及其出现次数&#10;样例输入：aabbb&#10;样例输出：a 2&#10;b 3"></textarea>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin-top:18px">
+        <button class="btn btn-primary" id="aiParseBtn" onclick="aiParse()">🔍 开始识别</button>
+      </div>
+
+      <!-- 识别进度提示 -->
+      <div id="aiProgress" style="display:none;align-items:center;gap:12px;margin-top:14px;padding:12px 16px;background:#fdf6ec;border:1px solid #f3e0c7;border-radius:10px">
+        <div class="spinner spinner-dark"></div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600;color:#92400e">AI 正在处理...</div>
+          <div style="font-size:12px;color:#a16207;margin-top:2px" id="aiProgressTip">正在解析图片中的题目内容...</div>
+        </div>
+        <div style="font-size:11.5px;color:#a16207">约需 30-60 秒</div>
+      </div>
+
+      <!-- 识别结果 -->
+      <div id="aiResult" style="display:none;margin-top:20px;padding-top:18px;border-top:1px solid var(--border)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div style="font-size:14px;font-weight:700;color:var(--brand-900)">✅ 识别结果</div>
+          <span style="font-size:12px;color:var(--text-muted)" id="aiResultMeta"></span>
+        </div>
+        <div id="aiResultBody"></div>
+      <div id="aiSolutionBox" style="display:none;margin-top:16px;padding:14px;background:#f0fdf4;border-radius:10px;border:1px solid #bbf7d0">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <div style="font-size:13.5px;font-weight:700;color:#15803d">📖 AI 生成的题解</div>
+          <span style="font-size:11.5px;color:#166534" id="aiSolMeta"></span>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:#166534;margin-bottom:8px" id="aiSolTitle"></div>
+        <div style="max-height:220px;overflow-y:auto;background:#fff;border-radius:8px;padding:12px;font-size:12.5px;line-height:1.75" id="aiSolContent"></div>
+      </div>
+        <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end;flex-wrap:wrap">
+          <button class="btn btn-outline" onclick="closeAiModal()">取消</button>
+          <button class="btn btn-outline" onclick="applyAiResult()">↓ 填入题目表单</button>
+          <button class="btn btn-primary" id="aiApplyBtn" onclick="aiApplyAll()">✓ 一键导入（含题解）</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot" id="aiModalFoot">
+      <button class="btn btn-outline" onclick="closeAiModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/assets/admin/js/admin.js?v=3"></script>
+<script>
+let page = 1;
+let langOptions = [];
+let curProblemId = 0;
+let aiImageFile = null;
+let aiParsedData = null;
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (!requireAdmin()) return;
+  renderSidebar("problems");
+  renderTopbar("题目管理");
+  loadLangs();
+  load(1);
+  bindAiEvents();
+});
+
+// ============================================================
+// AI 智能导入
+// ============================================================
+function bindAiEvents() {
+  // Tab 切换
+  document.querySelectorAll(".ai-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".ai-tab").forEach(t => t.classList.toggle("active", t === tab));
+      const isImg = tab.dataset.aitab === "image";
+      document.getElementById("aiPanelImage").style.display = isImg ? "block" : "none";
+      document.getElementById("aiPanelText").style.display = isImg ? "none" : "block";
+    });
+  });
+
+  // 拖拽区
+  const dz = document.getElementById("dropZone");
+  const input = document.getElementById("imageInput");
+
+  dz.addEventListener("click", () => input.click());
+  dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+  dz.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dz.classList.remove("dragover");
+    const f = e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+  input.addEventListener("change", () => {
+    if (input.files[0]) handleFile(input.files[0]);
+  });
+}
+
+function handleFile(file) {
+  if (!file.type.startsWith("image/")) { toast("请选择图片文件", "error"); return; }
+  if (file.size > 5 * 1024 * 1024) { toast("图片太大，请上传 5MB 以内的图片", "error"); return; }
+
+  aiImageFile = file;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById("previewImg").src = e.target.result;
+    document.getElementById("previewName").textContent = file.name;
+    document.getElementById("previewSize").textContent = (file.size / 1024).toFixed(1) + " KB";
+    document.getElementById("dropZone").style.display = "none";
+    document.getElementById("previewBox").style.display = "flex";
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  aiImageFile = null;
+  document.getElementById("imageInput").value = "";
+  document.getElementById("dropZone").style.display = "block";
+  document.getElementById("previewBox").style.display = "none";
+}
+
+function openAiModal() {
+  document.getElementById("aiModal").classList.add("show");
+  document.getElementById("aiResult").style.display = "none";
+  document.getElementById("aiModalFoot").style.display = "flex";
+  aiParsedData = null;
+  window.__aiTestcases = null;
+  window.__aiSolution = null;
+  document.getElementById("aiSolutionBox").style.display = "none";
+  document.getElementById("aiProgress").style.display = "none";
+  clearImage();
+  document.getElementById("aiTextInput").value = "";
+}
+
+function closeAiModal() {
+  document.getElementById("aiModal").classList.remove("show");
+}
+
+async function aiParse() {
+  const isImage = document.querySelector(".ai-tab.active").dataset.aitab === "image";
+  const btn = document.getElementById("aiParseBtn");
+
+  if (isImage) {
+    if (!aiImageFile) { toast("请先选择图片", "error"); return; }
+  } else {
+    const t = document.getElementById("aiTextInput").value.trim();
+    if (!t) { toast("请先粘贴题目内容", "error"); return; }
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>AI 识别中...';
+  document.getElementById("aiResult").style.display = "none";
+
+  // 图片识别耗时较长（视觉解析 + 生成题解），显示进度提示避免误以为卡死
+  const hint = document.getElementById("aiProgress");
+  hint.style.display = "flex";
+  const tipEl = document.getElementById("aiProgressTip");
+  const tips = [
+    "正在解析图片中的题目内容...",
+    "正在生成测试用例...",
+    "正在撰写题解（思路 / 推导 / 复杂度）...",
+    "即将完成，请稍候...",
+  ];
+  let tipIdx = 0;
+  tipEl.textContent = tips[0];
+  const tipTimer = setInterval(() => {
+    tipIdx = Math.min(tipIdx + 1, tips.length - 1);
+    tipEl.textContent = tips[tipIdx];
+  }, 12000);
+
+  const fd = new FormData();
+  if (isImage) {
+    fd.append("file", aiImageFile);
+  } else {
+    fd.append("text", document.getElementById("aiTextInput").value.trim());
+  }
+
+  try {
+    const res = await fetch("/api/admin/import/" + (isImage ? "image" : "text"), {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${AdminAuth.getToken()}` },
+      body: fd,
+    });
+    const json = await res.json().catch(() => ({}));
+
+    btn.disabled = false;
+    btn.innerHTML = "🔍 开始识别";
+    clearInterval(tipTimer);
+    hint.style.display = "none";
+
+    if (json.code !== 200) {
+      toast(json.message || "识别失败", "error");
+      return;
+    }
+
+    aiParsedData = json.data;
+    renderAiResult(json.data);
+    toast("识别成功", "success");
+  } catch (e) {
+    btn.disabled = false;
+    btn.innerHTML = "🔍 开始识别";
+    clearInterval(tipTimer);
+    hint.style.display = "none";
+    toast("请求失败：" + e.message, "error");
+  }
+}
+
+function renderAiResult(d) {
+  const cases = d.testcases || [];
+  const body = document.getElementById("aiResultBody");
+
+  body.innerHTML = `
+    <div class="res-grid">
+      <div class="res-item"><div class="res-label">标题</div><div class="res-val">${escapeHtml(d.title || "-")}</div></div>
+      <div class="res-item"><div class="res-label">语言 / 难度</div><div class="res-val">${escapeHtml(d.language || "-")} · ${escapeHtml(d.difficulty || "-")}</div></div>
+      <div class="res-item"><div class="res-label">标签</div><div class="res-val">${escapeHtml(d.tags || "-")}</div></div>
+      <div class="res-item"><div class="res-label">测试用例</div><div class="res-val">${cases.length} 个</div></div>
+    </div>
+    <div class="res-item" style="margin-bottom:10px">
+      <div class="res-label">题目描述</div>
+      <div class="res-val" style="max-height:150px;overflow-y:auto">${escapeHtml(d.content || "-").slice(0, 600)}</div>
+    </div>
+    <div class="res-item" style="margin-bottom:10px">
+      <div class="res-label">输入格式</div>
+      <div class="res-val">${escapeHtml(d.inputFormat || "-")}</div>
+    </div>
+    <div class="res-item" style="margin-bottom:10px">
+      <div class="res-label">输出格式</div>
+      <div class="res-val">${escapeHtml(d.outputFormat || "-")}</div>
+    </div>
+    ${cases.length ? `
+      <div class="res-label" style="margin:14px 0 8px">生成的测试用例</div>
+      ${cases.map((c, i) => `
+        <div class="res-tc">
+          <div class="tc-head">#${i + 1} ${c.isSample ? "（样例）" : "（隐藏）"}</div>
+          <pre>输入：${escapeHtml(c.inputData)}</pre>
+          <pre>期望：${escapeHtml(c.expected)}</pre>
+        </div>
+      `).join("")}
+    ` : ""}
+  `;
+
+  // 题解预览
+  const solBox = document.getElementById("aiSolutionBox");
+  if (d.solutionContent && d.solutionContent.length > 50) {
+    document.getElementById("aiSolTitle").textContent = d.solutionTitle || "";
+    document.getElementById("aiSolContent").innerHTML = renderMarkdown(d.solutionContent);
+    document.getElementById("aiSolMeta").textContent =
+      `${d.solutionContent.length} 字 · ${d.solutionLanguage || d.language}`;
+    solBox.style.display = "block";
+  } else {
+    solBox.style.display = "none";
+  }
+
+  document.getElementById("aiResultMeta").textContent =
+    `识别于 ${new Date().toLocaleTimeString("zh-CN")}`;
+  document.getElementById("aiResult").style.display = "block";
+  document.getElementById("aiModalFoot").style.display = "none";
+}
+
+function applyAiResult() {
+  if (!aiParsedData) { toast("没有可填入的数据", "error"); return; }
+  const d = aiParsedData;
+
+  document.getElementById("pId").value = "";
+  document.getElementById("pTitle").textContent = "新增题目（AI 导入）";
+  document.getElementById("pTitleInput").value = d.title || "";
+  if (langOptions.length) document.getElementById("pLang").value = d.language || "python";
+  document.getElementById("pDiff").value = d.difficulty || "简单";
+  document.getElementById("pContent").value = d.content || "";
+  document.getElementById("pInput").value = d.inputFormat || "";
+  document.getElementById("pOutput").value = d.outputFormat || "";
+  document.getElementById("pSampleIn").value = d.sampleInput || "";
+  document.getElementById("pSampleOut").value = d.sampleOutput || "";
+  document.getElementById("pHint").value = d.hint || "";
+  document.getElementById("pTags").value = d.tags || "";
+  document.getElementById("pTime").value = d.timeLimit || 3000;
+  document.getElementById("pMem").value = d.memoryLimit || 256;
+  document.getElementById("pTpl").value = d.codeTemplate || "";
+
+  // 暂存测试用例与题解，保存题目后自动写入
+  window.__aiTestcases = d.testcases || [];
+  window.__aiSolution = {
+    title: d.solutionTitle || "",
+    content: d.solutionContent || "",
+    code: d.solutionCode || "",
+    language: d.solutionLanguage || d.language,
+  };
+
+  closeAiModal();
+  document.getElementById("pModal").classList.add("show");
+  toast("已填入表单，记得保存", "success");
+}
+
+/**
+ * 一键导入：直接落库（题目 + 测试用例 + 题解），无需手动填表
+ */
+async function aiApplyAll() {
+  if (!aiParsedData) { toast("没有可导入的数据", "error"); return; }
+
+  const btn = document.getElementById("aiApplyBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>导入中...';
+
+  const res = await http.post("/api/admin/import/apply", aiParsedData);
+
+  btn.disabled = false;
+  btn.innerHTML = "✓ 一键导入（含题解）";
+
+  if (res.code !== 200) {
+    toast(res.message || "导入失败", "error");
+    return;
+  }
+
+  const d = res.data;
+  toast(`导入成功：题目 #${d.problemId}，${d.testcaseCount} 个测试点` +
+        (d.solutionId ? `，题解 #${d.solutionId}` : "，无题解"), "success");
+
+  closeAiModal();
+  load(1);
+}
+
+// ============ 语言列表 ============
+async function loadLangs() {
+  const res = await http.get("/api/languages");
+  if (res.code !== 200) return;
+  langOptions = res.data;
+  document.getElementById("pLang").innerHTML = langOptions
+    .map(l => `<option value="${l.key}">${l.name}</option>`).join("");
+}
+
+// ============ 题目列表 ============
+async function load(p = 1) {
+  page = p;
+  const kw = encodeURIComponent((document.getElementById("kw")?.value || "").trim());
+  const res = await http.get(`/api/admin/problems?page=${p}&size=10&keyword=${kw}`);
+
+  if (res.code !== 200) {
+    document.getElementById("content").innerHTML = `<div class="card"><div class="empty-box"><div class="txt">加载失败</div></div></div>`;
+    return;
+  }
+
+  const { total, list } = res.data;
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <h3>题目列表（共 ${total} 题）</h3>
+        <div style="display:flex;gap:10px">
+          <input type="text" class="input" id="kw" placeholder="搜索标题" style="width:200px" onkeydown="if(event.key==='Enter')load(1)">
+          <button class="btn btn-outline btn-sm" onclick="load(1)">搜索</button>
+          <button class="btn btn-outline btn-sm" onclick="openAiModal()">🤖 AI 导入</button>
+          <button class="btn btn-primary btn-sm" onclick="newProblem()">＋ 新增题目</button>
+        </div>
+      </div>
+      ${!list.length ? `<div class="empty-box"><div class="ico">📝</div><div class="txt">暂无题目，点击右上角新增</div></div>` : `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>标题</th><th>语言</th><th>难度</th><th>测试点</th><th>提交</th><th>通过率</th><th>操作</th></tr></thead>
+          <tbody>
+            ${list.map(p => `
+              <tr>
+                <td>${p.id}</td>
+                <td><b>${escapeHtml(p.title)}</b></td>
+                <td><span class="tag tag-brown">${p.language}</span></td>
+                <td><span class="diff diff-${p.difficulty}">${p.difficulty}</span></td>
+                <td>${p.testcaseCount}</td>
+                <td>${p.submitCount || 0}</td>
+                <td>${p.acceptRate ? p.acceptRate + "%" : "-"}</td>
+                <td>
+                  <a class="btn btn-outline btn-sm" href="/assets/user/problem.html?id=${p.id}" target="_blank">查看</a>
+                  <button class="btn btn-outline btn-sm" style="margin-left:5px" onclick="editProblem(${p.id})">编辑</button>
+                  <button class="btn btn-outline btn-sm" style="margin-left:5px" onclick="manageCases(${p.id})">测试点</button>
+                  <button class="btn btn-danger btn-sm" style="margin-left:5px" onclick="del(${p.id})">删除</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>`}
+      <div class="pagination" id="pagination"></div>
+    </div>
+  `;
+
+  renderPager(total, p, 10, "load");
+}
+
+// ============ 新增 / 编辑题目 ============
+async function newProblem() {
+  document.getElementById("pId").value = "";
+  document.getElementById("pTitle").textContent = "新增题目";
+  document.getElementById("pTitleInput").value = "";
+  document.getElementById("pDiff").value = "简单";
+  document.getElementById("pContent").value = "";
+  document.getElementById("pInput").value = "";
+  document.getElementById("pOutput").value = "";
+  document.getElementById("pSampleIn").value = "";
+  document.getElementById("pSampleOut").value = "";
+  document.getElementById("pHint").value = "";
+  document.getElementById("pTags").value = "";
+  document.getElementById("pTime").value = "3000";
+  document.getElementById("pMem").value = "256";
+  document.getElementById("pTpl").value = "";
+  if (langOptions.length) document.getElementById("pLang").value = "python";
+  document.getElementById("pModal").classList.add("show");
+}
+
+async function editProblem(pid) {
+  const res = await http.get(`/api/admin/problems?page=1&size=50`);
+  const all = res.data?.list || [];
+  const p = all.find(x => x.id === pid);
+  if (!p) { toast("未找到题目", "error"); return; }
+
+  const detail = await http.get(`/api/problems/${pid}`);
+  const d = detail.data;
+
+  document.getElementById("pId").value = pid;
+  document.getElementById("pTitle").textContent = "编辑题目 #" + pid;
+  document.getElementById("pTitleInput").value = d.title || "";
+  document.getElementById("pLang").value = d.language || "python";
+  document.getElementById("pDiff").value = d.difficulty || "简单";
+  document.getElementById("pContent").value = d.content || "";
+  document.getElementById("pInput").value = d.inputFormat || "";
+  document.getElementById("pOutput").value = d.outputFormat || "";
+  document.getElementById("pSampleIn").value = d.sampleInput || "";
+  document.getElementById("pSampleOut").value = d.sampleOutput || "";
+  document.getElementById("pHint").value = d.hint || "";
+  document.getElementById("pTags").value = (d.tags || []).join(",");
+  document.getElementById("pTime").value = d.timeLimit || 3000;
+  document.getElementById("pMem").value = d.memoryLimit || 256;
+  document.getElementById("pTpl").value = d.codeTemplate || "";
+  document.getElementById("pModal").classList.add("show");
+}
+
+function closePModal() {
+  document.getElementById("pModal").classList.remove("show");
+}
+
+async function saveProblem() {
+  const id = document.getElementById("pId").value;
+  const title = document.getElementById("pTitleInput").value.trim();
+  const content = document.getElementById("pContent").value.trim();
+
+  if (!title) { toast("请填写标题", "error"); return; }
+  if (!content) { toast("请填写题目描述", "error"); return; }
+
+  const payload = {
+    title,
+    language: document.getElementById("pLang").value,
+    difficulty: document.getElementById("pDiff").value,
+    content,
+    inputFormat: document.getElementById("pInput").value.trim(),
+    outputFormat: document.getElementById("pOutput").value.trim(),
+    sampleInput: document.getElementById("pSampleIn").value,
+    sampleOutput: document.getElementById("pSampleOut").value,
+    hint: document.getElementById("pHint").value.trim(),
+    tags: document.getElementById("pTags").value.trim(),
+    timeLimit: parseInt(document.getElementById("pTime").value) || 3000,
+    memoryLimit: parseInt(document.getElementById("pMem").value) || 256,
+    codeTemplate: document.getElementById("pTpl").value,
+    status: 1,
+  };
+
+  const res = id
+    ? await http.put(`/api/admin/problems/${id}`, payload)
+    : await http.post("/api/admin/problems", payload);
+
+  if (res.code === 200) {
+    toast(id ? "修改成功" : "新增成功", "success");
+    closePModal();
+
+    // AI 导入生成的测试用例与题解：保存题目后自动写入
+    const pending = window.__aiTestcases;
+    const pendingSol = window.__aiSolution;
+    if (!id && pending && pending.length) {
+      window.__aiTestcases = null;
+      for (const tc of pending) {
+        await http.post(`/api/admin/problems/${res.data.id}/testcases`, {
+          inputData: tc.inputData,
+          expected: tc.expected,
+          isSample: tc.isSample,
+          sortOrder: tc.sortOrder || 0,
+        });
+      }
+      toast(`已同时添加 ${pending.length} 个测试用例`, "success");
+    }
+
+    if (!id && pendingSol && pendingSol.content && pendingSol.content.length > 50) {
+      window.__aiSolution = null;
+      const sr = await http.post("/api/solutions", {
+        problem_id: res.data.id,
+        title: pendingSol.title,
+        content: pendingSol.content,
+        code: pendingSol.code,
+        language: pendingSol.language,
+      });
+      if (sr.code === 200) toast("已同时发布题解", "success");
+    }
+
+    load(page);
+  } else {
+    toast(res.message || "保存失败", "error");
+  }
+}
+
+// ============ 测试用例管理 ============
+async function manageCases(pid) {
+  curProblemId = pid;
+  document.getElementById("tTitle").textContent = `题目 #${pid} 的测试用例`;
+  document.getElementById("tcInput").value = "";
+  document.getElementById("tcExpected").value = "";
+  document.getElementById("tcSample").value = "0";
+  document.getElementById("tModal").classList.add("show");
+  loadCases();
+}
+
+function closeTModal() {
+  document.getElementById("tModal").classList.remove("show");
+}
+
+async function loadCases() {
+  const res = await http.get(`/api/admin/problems/${curProblemId}/testcases`);
+  const list = res.data || [];
+
+  document.getElementById("tcList").innerHTML = list.length ? `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>类型</th><th>输入数据</th><th>期望输出</th><th>操作</th></tr></thead>
+        <tbody>
+          ${list.map(tc => `
+            <tr>
+              <td>${tc.id}</td>
+              <td>${tc.isSample ? '<span class="tag tag-green">样例</span>' : '<span class="tag tag-gray">隐藏</span>'}</td>
+              <td><pre style="margin:0;font-size:11.5px;white-space:pre-wrap">${escapeHtml(tc.inputData)}</pre></td>
+              <td><pre style="margin:0;font-size:11.5px;white-space:pre-wrap">${escapeHtml(tc.expected)}</pre></td>
+              <td><button class="btn btn-danger btn-sm" onclick="delCase(${tc.id})">删除</button></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  ` : `<div class="empty-box" style="padding:30px 0"><div class="ico">🧪</div><div class="txt">还没有测试用例，用上方表单添加</div></div>`;
+}
+
+async function addTestCase() {
+  const inputData = document.getElementById("tcInput").value;
+  const expected = document.getElementById("tcExpected").value;
+
+  if (!inputData.trim() || !expected.trim()) {
+    toast("请填写输入数据和期望输出", "error");
+    return;
+  }
+
+  const res = await http.post(`/api/admin/problems/${curProblemId}/testcases`, {
+    inputData,
+    expected,
+    isSample: parseInt(document.getElementById("tcSample").value),
+    sortOrder: 0,
+  });
+
+  if (res.code === 200) {
+    toast("添加成功", "success");
+    document.getElementById("tcInput").value = "";
+    document.getElementById("tcExpected").value = "";
+    loadCases();
+    load(page);
+  } else {
+    toast(res.message || "添加失败", "error");
+  }
+}
+
+async function delCase(tcid) {
+  if (!confirm("确定删除这个测试用例吗？")) return;
+  const res = await http.del(`/api/admin/testcases/${tcid}`);
+  if (res.code === 200) { toast("删除成功", "success"); loadCases(); load(page); }
+  else toast(res.message || "删除失败", "error");
+}
+
+// ============ 删除题目 ============
+async function del(id) {
+  if (!confirm("确定删除这道题吗？相关测试点和提交记录会一并删除。")) return;
+  const res = await http.del(`/api/admin/problems/${id}`);
+  if (res.code === 200) { toast("删除成功", "success"); load(page); }
+  else toast(res.message || "删除失败", "error");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeJudge · 编程刷题平台</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+  .hero {
+    background: linear-gradient(135deg, #fdf6ec 0%, #faf3e8 100%);
+    padding: 56px 24px 50px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-inner { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1fr 400px; gap: 50px; align-items: center; }
+  .hero h1 { font-size: 40px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.25; margin-bottom: 16px; }
+  .hero h1 .hl {
+    background: linear-gradient(135deg, #b45309, #c96a13);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p { font-size: 16px; color: var(--text-secondary); margin-bottom: 28px; line-height: 1.9; }
+  .hero-actions { display: flex; gap: 12px; margin-bottom: 32px; }
+  .hero-stats { display: flex; gap: 36px; }
+  .hs .num { font-size: 26px; font-weight: 800; color: var(--brand-700); font-family: var(--mono); }
+  .hs .lbl { font-size: 12.5px; color: var(--text-secondary); }
+
+  .code-preview {
+    background: #2b241d; border-radius: 14px; padding: 20px;
+    box-shadow: var(--shadow-lg); font-family: var(--mono);
+    font-size: 13px; line-height: 1.8; color: #e8dcc8;
+  }
+  .cp-bar { display: flex; gap: 6px; margin-bottom: 14px; }
+  .cp-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .cp-dot:nth-child(1) { background: #ef4444; }
+  .cp-dot:nth-child(2) { background: #f59e0b; }
+  .cp-dot:nth-child(3) { background: #10b981; }
+  .cp-kw { color: #f59e0b; }
+  .cp-str { color: #86efac; }
+  .cp-fn { color: #7dd3fc; }
+  .cp-cm { color: #78716c; }
+
+  .main-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+  .section-title {
+    font-size: 18px; font-weight: 800; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title a { font-size: 13px; color: var(--brand-700); font-weight: 600; }
+
+  .problem-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 18px; background: var(--card);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    margin-bottom: 10px; transition: all .2s; cursor: pointer;
+  }
+  .problem-item:hover {
+    border-color: var(--brand-100); box-shadow: var(--shadow-sm);
+    transform: translateX(3px);
+  }
+  .pi-status { width: 26px; text-align: center; font-size: 17px; flex-shrink: 0; }
+  .pi-title { flex: 1; font-size: 14.5px; font-weight: 600; color: var(--text); }
+  .pi-title:hover { color: var(--brand-700); }
+  .pi-meta { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-muted); }
+
+  .side-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 18px; margin-bottom: 16px; }
+  .side-title { font-size: 14px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+
+  .rank-item { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-bottom: 1px solid #f8f4ee; }
+  .rank-item:last-child { border-bottom: none; }
+  .rank-num {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--brand-50); color: var(--text-secondary);
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .rank-num.top1 { background: #fef3c7; color: #b45309; }
+  .rank-num.top2 { background: #f1f5f9; color: #64748b; }
+  .rank-num.top3 { background: #fef2f2; color: #b91c1c; }
+  .rank-avatar { font-size: 17px; }
+  .rank-name { flex: 1; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-score { font-size: 12.5px; font-weight: 700; color: var(--brand-700); font-family: var(--mono); }
+
+  .ai-tip {
+    background: linear-gradient(145deg, #b45309, #c96a13);
+    color: #fff; border-radius: var(--radius); padding: 18px;
+  }
+  .ai-tip h4 { font-size: 14px; margin-bottom: 8px; }
+  .ai-tip p { font-size: 12.5px; opacity: .92; line-height: 1.7; margin-bottom: 12px; }
+  .ai-tip ul { list-style: none; font-size: 12.5px; line-height: 1.9; }
+  .ai-tip li { opacity: .95; }
+
+  @media (max-width: 1000px) {
+    .hero-inner { grid-template-columns: 1fr; }
+    .code-preview { display: none; }
+    .hero h1 { font-size: 28px; }
+    .main-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/assets/user/index.html" class="logo">
+      <span class="logo-mark">{"}</span>
+      <span>CodeJudge</span>
+    </a>
+    <div class="nav-tabs">
+      <a href="/assets/user/index.html" class="nav-tab active" data-nav="home">首页</a>
+      <a href="/assets/user/problems.html" class="nav-tab" data-nav="problems">题库</a>
+      <a href="/assets/user/submissions.html" class="nav-tab" data-nav="subs">提交记录</a>
+      <a href="/assets/user/leaderboard.html" class="nav-tab" data-nav="rank">排行榜</a>
+    </div>
+    <div class="nav-right" id="navRight"></div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1>写代码，<span class="hl">让机器判对错</span></h1>
+      <p>在线编写 Python 代码，实时判题反馈<br>AI 帮你讲思路、找 bug、评代码</p>
+      <div class="hero-actions">
+        <a href="/assets/user/problems.html" class="btn btn-primary btn-lg">开始刷题 →</a>
+        <a href="/assets/user/leaderboard.html" class="btn btn-outline btn-lg">看排行榜</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hs"><div class="num" id="statProblems">12</div><div class="lbl">题目总数</div></div>
+        <div class="hs"><div class="num" id="statSubmissions">0</div><div class="lbl">累计提交</div></div>
+        <div class="hs"><div class="num" id="statUsers">4</div><div class="lbl">注册用户</div></div>
+      </div>
+    </div>
+    <div class="code-preview">
+      <div class="cp-bar">
+        <div class="cp-dot"></div><div class="cp-dot"></div><div class="cp-dot"></div>
+      </div>
+      <div><span class="cp-cm"># 两数之和</span></div>
+      <div><span class="cp-kw">def</span> <span class="cp-fn">two_sum</span>(nums, target):</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;seen = {}</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="cp-kw">for</span> i, n <span class="cp-kw">in</span> <span class="cp-fn">enumerate</span>(nums):</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;need = target - n</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cp-kw">if</span> need <span class="cp-kw">in</span> seen:</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cp-kw">return</span> [seen[need], i]</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;seen[n] = i</div>
+      <div style="margin-top:10px;color:#86efac;">✓ Accepted · 28ms</div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="main-grid">
+    <div>
+      <div class="section-title">
+        <span>🔥 热门题目</span>
+        <a href="/assets/user/problems.html">查看全部 →</a>
+      </div>
+      <div id="problemList">
+        <div class="loading-box"><div class="spinner spinner-dark"></div><span>加载中…</span></div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="ai-tip">
+        <h4>🤖 AI 助手</h4>
+        <p>遇到困难？随时求助</p>
+        <ul>
+          <li>💡 题目讲解 · 讲思路不给答案</li>
+          <li>🐛 Debug · 定位错误原因</li>
+          <li>⭐ 代码点评 · 复杂度分析</li>
+        </ul>
+      </div>
+
+      <div class="side-card" style="margin-top:16px">
+        <div class="side-title">🏆 排行榜 TOP 5</div>
+        <div id="rankList"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/assets/user/js/common.js?v=3"></script>
+<script src="/assets/user/js/index.js"></script>
+</body>
+</html>

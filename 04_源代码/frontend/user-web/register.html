@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>注册 · CodeJudge</title>
+<link rel="stylesheet" href="/assets/user/css/style.css">
+<style>
+  .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+  .auth-left {
+    background: linear-gradient(145deg, #c96a13 0%, #b45309 100%);
+    color: #fff; padding: 60px; display: flex; flex-direction: column;
+    justify-content: center; position: relative; overflow: hidden;
+  }
+  .auth-left::before {
+    content: ""; position: absolute; width: 420px; height: 420px;
+    background: rgba(255,255,255,.08); border-radius: 50%; top: -110px; right: -110px;
+  }
+  .auth-left-inner { position: relative; z-index: 1; }
+  .auth-left .mark { font-family: var(--mono); font-size: 42px; font-weight: 700; margin-bottom: 22px; }
+  .auth-left h2 { font-size: 32px; font-weight: 800; margin-bottom: 16px; line-height: 1.35; }
+  .auth-left p { font-size: 15px; opacity: .92; line-height: 1.9; margin-bottom: 30px; }
+  .benefits { display: flex; flex-direction: column; gap: 13px; }
+  .bene { display: flex; align-items: flex-start; gap: 11px; font-size: 14px; }
+  .bene .chk {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(255,255,255,.2); display: grid; place-items: center;
+    font-size: 11px; flex-shrink: 0; margin-top: 2px;
+  }
+  .auth-right { display: flex; align-items: center; justify-content: center; padding: 40px; }
+  .auth-form { width: 100%; max-width: 380px; }
+  .auth-form h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .auth-form .sub { color: var(--text-secondary); font-size: 14px; margin-bottom: 26px; }
+  .auth-form .input { padding: 12px 15px; }
+  .auth-submit { width: 100%; padding: 13px; font-size: 15px; margin-top: 6px; }
+  .auth-switch { text-align: center; margin-top: 22px; font-size: 13.5px; color: var(--text-secondary); }
+  .auth-switch a { color: var(--brand-700); font-weight: 600; }
+  .auth-back { display: inline-block; color: var(--text-secondary); font-size: 13.5px; margin-bottom: 24px; }
+  .auth-back:hover { color: var(--brand-700); }
+  @media (max-width: 860px) { .auth-page { grid-template-columns: 1fr; } .auth-left { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-left-inner">
+      <div class="mark">{"}</div>
+      <h2>加入 CodeJudge</h2>
+      <p>注册即可开始刷题</p>
+      <div class="benefits">
+        <div class="bene"><span class="chk">✓</span><span>12 道精选题目，覆盖常见算法</span></div>
+        <div class="bene"><span class="chk">✓</span><span>实时判题反馈，AC/WA 一目了然</span></div>
+        <div class="bene"><span class="chk">✓</span><span>AI 助教随时讲解、找 bug</span></div>
+        <div class="bene"><span class="chk">✓</span><span>完全免费，无广告</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-form">
+      <a href="/assets/user/index.html" class="auth-back">← 返回首页</a>
+      <h1>创建账号</h1>
+      <p class="sub">只需 10 秒，开始刷题</p>
+
+      <div class="form-group">
+        <label>用户名 <span class="req">*</span></label>
+        <input type="text" class="input" id="username" placeholder="3-20 位字母或数字">
+      </div>
+
+      <div class="form-group">
+        <label>昵称</label>
+        <input type="text" class="input" id="nickname" placeholder="选填">
+      </div>
+
+      <div class="form-group">
+        <label>密码 <span class="req">*</span></label>
+        <input type="password" class="input" id="password" placeholder="至少 6 位">
+      </div>
+
+      <div class="form-group">
+        <label>确认密码 <span class="req">*</span></label>
+        <input type="password" class="input" id="password2" placeholder="再次输入">
+      </div>
+
+      <button class="btn btn-primary auth-submit" id="regBtn" onclick="doRegister()">注 册</button>
+
+      <div class="auth-switch">
+        已有账号？<a href="/assets/user/login.html">立即登录</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/assets/user/js/common.js?v=3"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (Auth.isLogin()) { location.href = "/assets/user/index.html"; return; }
+  document.getElementById("password2").addEventListener("keydown", e => {
+    if (e.key === "Enter") doRegister();
+  });
+});
+
+async function doRegister() {
+  const username = document.getElementById("username").value.trim();
+  const nickname = document.getElementById("nickname").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const password2 = document.getElementById("password2").value.trim();
+  const btn = document.getElementById("regBtn");
+
+  if (!username || !password) { toast("请填写用户名和密码", "error"); return; }
+  if (username.length < 3) { toast("用户名至少 3 位", "error"); return; }
+  if (password.length < 6) { toast("密码至少 6 位", "error"); return; }
+  if (password !== password2) { toast("两次密码不一致", "error"); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>注册中...';
+
+  const res = await http.post("/api/auth/register", { username, password, nickname });
+
+  btn.disabled = false;
+  btn.textContent = "注 册";
+
+  if (res.code === 200) {
+    Auth.setToken(res.data.token);
+    Auth.setUser(res.data.user);
+    toast("注册成功", "success");
+    setTimeout(() => (location.href = "/assets/user/index.html"), 600);
+  } else {
+    toast(res.message || "注册失败", "error");
+  }
+}
+</script>
+</body>
+</html>
